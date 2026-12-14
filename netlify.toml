@@ -1,0 +1,3 @@
+[build]
+  command = "mkdir -p dist && cp index.html strata.html fault.html fault-logo.svg studio.css style.css fault.css app.js engine.js expansion.js drums.js fault.js mixer.js meter.js midi.js dist/"
+  publish = "dist"
