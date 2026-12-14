@@ -4,6 +4,18 @@ Select a bank and press the listed key to play a sound. Press **Escape** to stop
 
 | Bank | Key | Pad | Sound |
 |---|---|---|---|
+| Aviary | A | Roost | A low flutter behind two beating reeds |
+| Aviary | S | Cloudbank | A slow swarm of glassy rising whistles |
+| Aviary | D | Windpipe | Hollow air opening into a distant howl |
+| Aviary | F | Peewit | High two-note call with an upward hook |
+| Aviary | G | Croak | A guttural falling answer with a vibrating throat |
+| Aviary | H | Warbler | Bubbling whistles accelerating into a trill |
+| Aviary | J | Beak | One hard clack with a hollow after-ring |
+| Aviary | K | Flit | A rapid cascade of thin squeaks |
+| Aviary | L | Wingbeat | A flutter of short filtered air bursts |
+| Aviary | Z | Swoop | A diving cry that springs back above the root |
+| Aviary | X | Reed stab | Clipped double reed with a sharp pitch scoop |
+| Aviary | C | Flock | Overlapping calls drifting apart in pitch |
 | Formants | A | Vigil | A low vowel choir drifting out of tune |
 | Formants | S | Murmur | Low muttering under a moving band of noise |
 | Formants | D | Bleed | A pitched breath dissolving into static |

@@ -19,7 +19,8 @@ const kits=[
  ['Hinge','Rebound · steel',[59,77,44,55,33,45],.023,3.14,203,.065],
  ['Corecut','Punch · gated',[63,87,55,85,18,42],.022,1.99,186,.062],
  ['Latch','Clipped · spring',[67,87,32,63,37,29],.018,3.28,217,.043],
- ['Cavity','Deep · knock',[54,64,61,73,25,58],.037,1.42,161,.061]
+ ['Cavity','Deep · knock',[54,64,61,73,25,58],.037,1.42,161,.061],
+ ['Quill','Hollow · snap',[59,83,42,63,29,44],.019,2.63,226,.048]
 ]
 // Hex digits mark sixteenth notes within one bar. Each phrase spans eight bars.
 const phrases=[
@@ -66,7 +67,9 @@ const liveGrooves=[
  ['Vox return', 148, 15, '048c 048c 048c 048c 048c 048c 048c/ab 0', '26ae 26ae 26ae 26ae 26ae 26ae 26e -', '8 8 8 8 8 8 8 -', '26ae/1579 26ae/37bf 26ae/1579 26ae/37bf 26ae/1579 26ae/37bf 26ae/1579 2', '2a 2a 2a 2a 2a 2a 2a -', '- 7b - 3b'],
  ['Sidewinder', 148, 16, '048c 048c 048c/67 048ac 048c 048c 048c/67 048/ab', '26ae 26ae 2ae 26e', '8 8 8 8/d', '26ae 26ae/7b 26ae 26ae/37bf', '/3b 6 - /7', '3b 67 3b 6b'],
  ['Hollow climb', 155, 16, '- - - - 0 08 048c 048c/ab', '- - - - - 2a 26ae 26ae', '0 - 8 - 0 - 8 8/cd', '- - - /ae 26ae 26ae 26ae/7b 26ae/37bf', '0 - - 8', '- /ae 369c 369c/ef 0369c 0369c/f 0369c 01234567/9b'],
- ['Rivet run', 155, 15, '048c 048c/67 048c 048bc 048c 048c/ab 048c 0468', '26ae 2ae 26ae 26e', '8 8 /8 8/f', '26ae/37bf 26ae/37 26ae/137bf 26ae/7b', '0 - 3b -', '/3b 6 /3b 67b']
+ ['Rivet run', 155, 15, '048c 048c/67 048c 048bc 048c 048c/ab 048c 0468', '26ae 2ae 26ae 26e', '8 8 /8 8/f', '26ae/37bf 26ae/37 26ae/137bf 26ae/7b', '0 - 3b -', '/3b 6 /3b 67b'],
+ ['Call break', 155, 17, '048c 048c/ab 048c 04 048c 048c/67 048c 08', '26ae 26ae 26ae 2', '8 8 8 -', '26ae/7b 26ae/37b 26ae 26/37', '- 6b - 3', '3b - 67 - 3b - 67 9ad'],
+ ['Sinkhole', 155, 16, '0 - 0/123 - 08 048c 048c 048c/def', '2 - 2 - 2a 26ae 26ae 26a', '- 8 - - - 8 - 8', '- a - 7 2a 26ae 26ae/7b 26ae', '0 - - - 0 - 3 -', '- - 7b - 3 6b 3b 67']
 ]
 for(const [title,tempo,kit,kicks] of liveGrooves)phrases.push([title,kicks,tempo,kit])
 const liveStart=phrases.length-liveGrooves.length
@@ -183,6 +186,7 @@ function drum(kit,params,track){
       case 13:voice+=.3*sin(q+1.6*sin(p))*exp(-t*14);air+=.28*sin(7*p)*exp(-Math.abs(t-.034)*118);break
       case 15:voice=Math.tanh((body+.33*ring)*1.8);air+=.36*sin(9*p)*exp(-t*142);break
       case 16:voice=.78*body+.32*sin(p*2.013+sin(q)*grain)+.25*sin(3*p)*exp(-t*27);break
+      case 17:voice=body*.87+.28*sin(q+sin(p)*2)*exp(-t*32);air+=.47*sin(12*p)*hit;break
       case 14:voice=Math.tanh(1.46*(body+.21*sin(p*2)))*(1-u**6);break
      }
      x=(voice*.86*exp(-u*(2.9-2.45*bodyLevel))+air)*(1-u**(kit===14?12:4))
@@ -224,6 +228,7 @@ function drum(kit,params,track){
    if(kit===12&&track>0)x=.76*Math.tanh(x*1.95)
    if(kit===15&&track===4)x+=.17*sin(1.71*p)*exp(-Math.abs(t-.016)*108)
    if(kit===16&&track===5)x+=.26*sin(.68*p+sin(p)*.71)*exp(-u*4)
+   if(kit===17&&track===4)x+=.29*sin(1.6*p+2*sin(p))*exp(-t*47)
    if(kit===14&&track>0)x*=1-u**2
   }
   last+=(x-last)*(track===0?.19+.4*punch:track===1?.06:.93)
