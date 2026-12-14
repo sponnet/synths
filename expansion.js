@@ -62,9 +62,22 @@ const expansion=[
  ['Chain',2,885,1.05,4,49,0.66,'Loose links tumbling into a tight clatter'],
  ['Ratchet',2,812,0.57,4,55,0.59,'Dry mechanical ticks with a short spring ring'],
  ['Sparks',3,1260,1.52,5,50,0.44,'Bright steel ping with a thin beating tail'],
- ['Press',3,115,2.65,7,37,0.79,'Piston slam followed by a hissing pressure release']
+ ['Press',3,115,2.65,7,37,0.79,'Piston slam followed by a hissing pressure release'],
+
+ ['Hull',0,82,6,32,41,0.78,'A steel hull flexing in slow, uneven creaks'],
+ ['Dredge',1,137,2.7,23,39,0.63,'Heavy metal dragging over coarse concrete'],
+ ['Vault',3,75,3.8,4,50,0.87,'A deep steel door slam with a delayed latch'],
+ ['Tension',1,309,1.87,18,68,0.56,'A taut cable rising in pitch and snapping loose'],
+ ['Vent',1,680,2.15,7,37,0.58,'Steam escaping through a narrow valve'],
+ ['Crusher',3,66,3.3,25,36,0.81,'Hydraulic compression ending in a heavy crunch'],
+ ['Shaft',0,58,7.2,32,24,0.82,'A descending lift with a distant motor whine'],
+ ['Weld',2,1340,0.86,4,53,0.54,'Irregular arcs and sharp bursts of sparks'],
+ ['Screech',3,930,1.56,27,59,0.38,'Steel rubbing against steel with unstable feedback'],
+ ['Reactor',0,46,8.2,25,51,0.77,'Pulsing sub-bass with drifting harmonics'],
+ ['Debris',2,475,1.64,4,47,0.69,'Fragments scattering and bouncing on a steel floor'],
+ ['Howl',3,285,4.6,38,43,0.49,'A distant alarm dissolving into feedback']
 ]
-const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial']
+const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II']
 const scenes=[
  ['Opening',[[12,15,16],[14,1],[13,0],[17]],36,64],
  ['Fracture',[[16],[18,22],[19,20,21,24],[23]],54,43],
@@ -76,15 +89,20 @@ const scenes=[
  ['Shortwave',[[43],[28,42],[41,21,13],[47]],54,39],
  ['Aftershock',[[56,58],[55,49],[51,53,59,50],[48,52,54,57]],46,52],
  ['Steelworks',[[60,62],[63,65],[69,67],[70]],44,46,9352],
- ['Deep Shaft',[[60,61],[65],[66,68],[71]],31,69,6154]
+ ['Deep Shaft',[[60,61],[65],[66,68],[71]],31,69,6154],
+ ['Abandoned Factory',[[72,78],[76],[82],[74,83]],23,57,7627],
+ ['Under Pressure',[[81,78],[75,76],[79],[77]],36,64,8368],
+ ['Scrapyard',[[72],[73,75],[79,82],[74,80]],56,39,7724]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
+ if(i>=72)return [50,50,shape,bend,[52,57,75,60][l],56,48,53,[73,62,69,54,49,65,75,53,38,72,65,49][i-72],50,[14,35,25,39][l],[43,54,39,60][l]]
  if(i>=60)return [50,50,shape,bend,l===2?81:54,49,49,54,[78,72,72,61,40,62,70,69,69,64,44,68][i-60],50,[12,56,30,42][l],[36,57,44,62][l]]
  return [50,50,shape,bend,58,43,51,54,72,50,[28,48,31,36][l],[67,52,36,43][l]]
 }
 // Each voice owns its phases, resonators and seeded random stream.
 function expandedSound(i,values,seed,sr){
+ if(i>=72)return industrialSound(i,values,seed,sr)
  const [pitch,len,shape,bend,color,grain,motion,char]=values.map(x=>x/100)
  const [,layer,hz,seconds]=expansion[i-12]
  const dur=seconds*2**((len-.5)*3),out=new Float32Array(Math.ceil(sr*dur))
@@ -274,6 +292,112 @@ function expandedSound(i,values,seed,sr){
   }
   lp+=cut*(x-lp)
   const env=layer===0?a**(.5+shape*2):Math.min(1,t/(.0007+shape**3*.38),(dur-t)/.019)
+  out[k]=lp*env;peak=Math.max(peak,Math.abs(out[k]))
+ }
+ for(let k=0;k<out.length;k++)out[k]*=.54/peak
+ return out
+}
+
+// Independently damped modes keep ringing between contacts.
+function steelModes(sr,hz,character,damping=1){
+ const modes=[1,1.43+character*.41,2.73,4.17+character,6.31,9.82].map((ratio,j)=>{
+  const w=tau*Math.min(.44,hz*ratio/sr),r=Math.exp(-damping*(2+j*1.9)/sr)
+  return {a:0,b:0,c:2*r*Math.cos(w),d:r*r,g:sin(w)/(1+j*.35)}
+ })
+ return impulse=>{
+  let sum=0
+  for(const m of modes){
+   const y=m.c*m.a-m.d*m.b+impulse*m.g
+   m.b=m.a;m.a=y;sum+=y
+  }
+  return sum
+ }
+}
+
+// Interpolate the moving delay tap so changes in tension glide smoothly.
+function steelFeedback(sr){
+ const line=new Float32Array(Math.ceil(sr/20)+2)
+ let pos=0,prev=0
+ return (drive,hz,amount)=>{
+  const tap=pos+line.length-sr/Math.max(20,Math.min(sr*.38,hz))
+  const j=Math.floor(tap),part=tap-j
+  const y=line[j%line.length]*(1-part)+line[(j+1)%line.length]*part
+  line[pos]=Math.tanh(drive+amount*(.8*y+.2*prev))
+  prev=y;pos=(pos+1)%line.length
+  return y
+ }
+}
+function industrialSound(i,values,seed,sr){
+ const [pitch,len,shape,bend,color,grain,motion,char]=values.map(v=>v/100)
+ const [,layer,hz,seconds]=expansion[i-12]
+ const dur=seconds*2**((len-.5)*3),out=new Float32Array(Math.ceil(sr*dur))
+ const root=hz*2**((pitch-.5)*4),step=tau/sr,rand=rng(seed)
+ const modes=steelModes(sr,root,char,i===82?12:i===73?4:1),feedback=steelFeedback(sr),r=resonator(sr),s=resonator(sr)
+ const cut=1-Math.exp(-step*260*2**(color*5.7)),phase=rand()*tau
+ let p=0,q=0,lp=0,peak=.00001,next=0,age=0,span=1,strength=0,ratio=1
+ for(let k=0;k<out.length;k++){
+  const t=k/sr,u=t/dur,a=sin(Math.PI*u),n=2*rand()-1
+  const w=sin(phase+t*(1+motion*6)),f=root*2**((bend-.5)*3*(u-.5)+.013*motion*w)
+  p+=step*f;q+=step*f*(1.005+char*.018)
+  let x=0
+  switch(i){
+   case 72:{
+    const load=(.5+.5*sin(t*(3+motion*5)+1.4*w))**5
+    x=.34*sin(p+.7*w)+load*(.4*sin(q*1.47)+.32*sin(p*2.35))+modes(n*load*grain*.028)
+    break}
+   case 73:case 79:case 82:{
+    // Each contact has its own pitch, amplitude and short grain envelope.
+    if(t>=next){
+     age=0;span=(.002+rand()*.011)/(1+motion)
+     strength=.3+.7*rand();ratio=.65+rand()*(1+char*2)
+     next=t+span*(i===73?.55+rand():i===79?.6+rand()**3*16:2+rand()*22*(1-u))/(.55+motion)
+    }
+    const contact=age<span?sin(Math.PI*age/span)**2*strength:0
+    const grit=contact*(grain*n+sin(tau*f*ratio*age))
+    if(i===73)x=(grit*1.3+modes(grit*.07)+r(n,f*(2+char*3),9)*4)*a*(.65+.35*w)
+    if(i===79){
+     const arc=contact*(n+.34*sin(p*2.7))+.04*n
+     x=Math.tanh(arc*(1+grain*6)+r(arc,f*(1+char),4)*2)*(.64+.36*w)*(1-u)
+    }
+    if(i===82){
+     const hit=Math.exp(-age*195)*strength
+     x=(modes(age===0?strength*.32:0)+hit*(n*(1+grain*3)+sin(tau*f*ratio*age*3.1)))*Math.exp(-u*2.7)
+    }
+    age+=1/sr;break}
+   case 74:{
+    const latch=u-.062-.046*motion
+    const strike=Math.exp(-t*48)+(latch>=0?.57*Math.exp(-latch*dur*98):0)
+    x=modes(strike*n*.28)+grain*n*strike+.85*sin(p+3*sin(p*.51)*strike)*Math.exp(-u*10)
+    break}
+   case 75:{
+    const snap=u-.68
+    const excite=snap<0?.035*a:.73*Math.exp(-snap*240)
+    x=feedback(n*excite*(.25+grain),f*(snap<0?1+.26*u:.74),.94+.078*char)+excite*n*.27
+    break}
+   case 76:{
+    const pressure=Math.exp(-u*2.5)*(.9+.1*w)
+    x=pressure*(r(n,f*(1+2*char),4)*3+s(n,f*4.6,7)*1.3+grain*n*.46)
+    break}
+   case 77:{
+    const crush=u-.72,load=crush<0?u/.72:Math.exp(-crush*14)
+    x=Math.tanh((sin(p+.75*sin(q*2.1))+r(n,f*(6+char*5),5)*grain*6)*load*2)
+      +modes(crush>=0?n*Math.exp(-crush*68)*.18:0)+.28*w*load*sin(q)
+    break}
+   case 78:
+    x=sin(p)+.36*sin(q)+.23*sin(5*p+char*3*w)+grain*6*r(n,f*3,4)*(.6+.4*w);break
+   case 80:case 83:{
+    const alarm=i===83
+    const pitchHz=f*(alarm?1+.17*sin(t*(3+motion*4)):.94+.19*a+.024*sin(t*47)*motion)
+    const drive=alarm?.21*sin(p)*a**3:(.025+grain*.16)*n+.1*sin(p*1.003)
+    x=feedback(drive+.014*grain*n,pitchHz,.97+.17*char)*a+(alarm?.22*sin(q)*a**2:.08*grain*n*a)
+    break}
+   case 81:{
+    const pulse=.68+.32*sin(t*(4+motion*13)+.6*w)
+    x=pulse*Math.tanh(1.3*sin(p)+.65*sin(q)+grain*sin(p*3+char*4*w)+.12*sin(q*5))
+    break}
+  }
+  lp+=cut*(x-lp)
+  const env=layer===0?a**(.44+shape*1.5):Math.min(1,t/(.0006+shape**3*.4),(dur-t)/.034)
   out[k]=lp*env;peak=Math.max(peak,Math.abs(out[k]))
  }
  for(let k=0;k<out.length;k++)out[k]*=.54/peak

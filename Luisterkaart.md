@@ -4,6 +4,18 @@ Select a bank and press the listed key to play a sound. Press **Escape** to stop
 
 | Bank | Key | Pad | Sound |
 |---|---|---|---|
+| Industrial II | A | Hull | A steel hull flexing in slow, uneven creaks |
+| Industrial II | S | Dredge | Heavy metal dragging over coarse concrete |
+| Industrial II | D | Vault | A deep steel door slam with a delayed latch |
+| Industrial II | F | Tension | A taut cable rising in pitch and snapping loose |
+| Industrial II | G | Vent | Steam escaping through a narrow valve |
+| Industrial II | H | Crusher | Hydraulic compression ending in a heavy crunch |
+| Industrial II | J | Shaft | A descending lift with a distant motor whine |
+| Industrial II | K | Weld | Irregular arcs and sharp bursts of sparks |
+| Industrial II | L | Screech | Steel rubbing against steel with unstable feedback |
+| Industrial II | Z | Reactor | Pulsing sub-bass with drifting harmonics |
+| Industrial II | X | Debris | Fragments scattering and bouncing on a steel floor |
+| Industrial II | C | Howl | A distant alarm dissolving into feedback |
 | Industrial | A | Abyss | Deep beating drone with a slow downward drift |
 | Industrial | S | Furnace | Low growl rising through a wash of air |
 | Industrial | D | Tunnel | Hollow rotating rumble with uneven pulses |

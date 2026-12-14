@@ -156,7 +156,7 @@ $('bank').onchange=e=>{
  const i=+e.target.value
  s=i<titles.length?preset(i):structuredClone(saved[i-titles.length].s)
  if(s.voices.length<names.length)s.voices.push(...preset().voices.slice(s.voices.length))
- if(i<titles.length)id=i<7?0:[12,19,25,30,35,42,43,47,57,60,61][i-7]
+ if(i<titles.length)id=i<7?0:([12,19,25,30,35,42,43,47,57,60,61][i-7]??s.layers[0].ids[0])
  bar=0;ui()
 }
 $('save').onclick=()=>{

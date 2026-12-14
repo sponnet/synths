@@ -150,7 +150,7 @@ function rack(c,s,dest=c.destination){
   const src=c.createBufferSource(),pan=c.createStereoPanner()
   src.buffer=buf;pan.pan.value=clamp(a[9]/100)*2-1
   src.connect(gain(amp*a[8]/100)).connect(pan)
-  pan.connect(id>=60&&id<=62?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
+  pan.connect([60,61,62,72,74,77,78,81].includes(id)?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
   src.start(t)
   return src
  }
