@@ -73,7 +73,8 @@ const liveGrooves=[
  ['Sinkhole', 155, 16, '0 - 0/123 - 08 048c 048c 048c/def', '2 - 2 - 2a 26ae 26ae 26a', '- 8 - - - 8 - 8', '- a - 7 2a 26ae 26ae/7b 26ae', '0 - - - 0 - 3 -', '- - 7b - 3 6b 3b 67'],
  ['Brass void', 155, 17, '048c 048c/67 048c 048 - 0 - 0/def', '26ae 26ae 26ae 26 - - - -', '8 8 8 8c - - - -', '26ae/37b 26ae 26ae/37b 26 - - - /ef', '2a 2a 2a 2 - - - -', '/3b 6b /3b 6 - - - 9b'],
  ['Valve march', 163, 18, '048 048c/ef 048 048c/def 048 048c/ef 048c 04/6789', '2a 26ae', '- 8 - 8', '- ac/def - 8a/cdef', '26a - 26a 2', '- /37 - 67'],
- ['Pressure roll', 163, 18, '048c 048c/ab 048c 048c/def 048c 048c/67 048c 048bce', '26ae 26ae 26ae 26a', '8 8 8 8/b', '26ae/37b 26ae/7b 26ae/37bf 26ae', '2 - a -', '3b 6b 3b 67/ef']
+ ['Pressure roll', 163, 18, '048c 048c/ab 048c 048c/def 048c 048c/67 048c 048bce', '26ae 26ae 26ae 26a', '8 8 8 8/b', '26ae/37b 26ae/7b 26ae/37bf 26ae', '2 - a -', '3b 6b 3b 67/ef'],
+ ['Stair return', 163, 18, '- - - 0 048c 048c 048c/ab 048c', '- - - - 26ae 26ae 26e 26ae', '- - - - 8 8 8 8', '- - - /ef 26ae 26ae/7b 26ae 26ae/37bf', '- - - - 2a 2a 2a 2a', '- - - 67 - /3b - 6b']
 ]
 for(const [title,tempo,kit,kicks] of liveGrooves)phrases.push([title,kicks,tempo,kit])
 const liveStart=phrases.length-liveGrooves.length

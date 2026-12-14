@@ -180,7 +180,8 @@ const scenes=[
  ['Empty Roost',[[134],[137],[140],[141,143]],24,57,3282,155,{'134':'Tunnel bend','140':'Broken relay'}],
  ['Brass Fragments',[[109],[136],[139],[117,142]],31,44,4422,155,{'109':'Backspin','117':'Brass steps','142':'Hollow wire'}],
  ['Valve Room',[[144],[147,148],[152],[154]],33,44,7284,163],
- ['Bent Parade',[[145],[149],[150,151],[153,155]],37,43,3042,163,{'145':'Tunnel bend','151':'Backspin','153':'Bare steel'}]
+ ['Bent Parade',[[145],[149],[150,151],[153,155]],37,43,3042,163,{'145':'Tunnel bend','151':'Backspin','153':'Bare steel'}],
+ ['Glass Stair',[[145],[147,135],[152],[154]],33,40,3159,163,{'145':'Hollow wire','147':'Glass climb','154':'Glass climb'}]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
