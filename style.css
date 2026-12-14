@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--color:#80dec1;--edge:#33383c;--soft:#a5abad}
 body{margin:0 auto;padding:24px;max-width:1280px;background:#101214;color:#edf0ef;font:14px system-ui,sans-serif}
-header,footer,.line,.brand,.backing{display:flex;align-items:center;gap:10px}
+header,.exports,.line,.brand,.backing{display:flex;align-items:center;gap:10px}
 header{margin-bottom:20px}
 .brand{font-weight:850;font-size:23px;letter-spacing:4px;margin-right:18px}
 svg{fill:var(--color)}
@@ -16,7 +16,7 @@ button:active{transform:translateY(1px)}
 #bank{width:190px}
 main{display:grid;grid-template-columns:1.75fr 1fr;gap:16px}
 section{display:flex;flex-direction:column;gap:16px;min-width:0}
-article,footer{border:1px solid #2e3337;background:#1a1d20;border-radius:14px;padding:18px 20px}
+article,.exports{border:1px solid #2e3337;background:#1a1d20;border-radius:14px;padding:18px 20px}
 article:last-child{flex:1}
 .line{justify-content:space-between}
 h2,small,label,#hint,kbd{font:12px ui-monospace,Menlo,monospace;color:var(--soft)}
@@ -45,12 +45,12 @@ small{display:block;font-size:11px}
 .chip{padding:3px 8px;font-size:12px;margin:6px 5px 0 0;border-radius:5px}
 .seed{margin-top:18px;border-top:1px solid var(--edge);padding-top:14px;gap:5px}
 .seed button,.seed input,.seed select{padding:6px;font-size:12px}
-footer{margin-top:16px;padding:12px 20px}
+.exports{margin-top:16px;padding:12px 20px}
 audio{display:block;height:32px;width:320px;margin-top:4px}
 #filename{max-width:310px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #hint{margin:13px auto;text-align:center;font-size:11px;line-height:1.6}
-@media(max-width:1000px){body{padding:12px}main{grid-template-columns:1fr}header,footer{flex-wrap:wrap}.backing{flex-wrap:wrap}#layers{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
-@media(max-width:620px){article,footer{padding:12px}#pads,#knobs{grid-template-columns:repeat(3,1fr)}#layers{display:block}#macros{gap:10px;font-size:11px}.line{flex-wrap:wrap}.dial{width:50px;height:50px}audio{max-width:75vw}.spacer{display:none}.brand{font-size:18px}button,select{padding:6px}#bank{width:160px}}
+@media(max-width:1000px){body{padding:12px}main{grid-template-columns:1fr}header,.exports{flex-wrap:wrap}.backing{flex-wrap:wrap}#layers{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:620px){article,.exports{padding:12px}#pads,#knobs{grid-template-columns:repeat(3,1fr)}#layers{display:block}#macros{gap:10px;font-size:11px}.line{flex-wrap:wrap}.dial{width:50px;height:50px}audio{max-width:75vw}.spacer{display:none}.brand{font-size:18px}button,select{padding:6px}#bank{width:160px}}
 .toggle.active{color:var(--color)}
 .toggle:not(.active):before{content:'○'}
 #layers>div:has(.toggle:not(.active)) .chip{opacity:.42}
@@ -64,3 +64,6 @@ audio{display:block;height:32px;width:320px;margin-top:4px}
 .chip{padding:3px 6px;font-size:11px;margin:5px 4px 0 0}
 #layers>div{padding-top:10px}
 @media(min-width:1001px) and (max-width:1130px){#pads button{font-size:11px;padding:8px 3px}kbd{font-size:9px}}
+footer>.repo{display:table;margin:auto}
+.repo{color:var(--soft);font:12px ui-monospace,Menlo,monospace;text-decoration:none;display:inline-block;padding:6px 0}
+.repo:hover,.repo:focus-visible{color:var(--color)}

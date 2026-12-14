@@ -36,11 +36,14 @@
 </section>
 </main>
 <footer>
+<div class="exports">
  <div class="backing"><button id="load">+ Track</button><input hidden type="file" id="file" accept="audio/*"><div><small id="filename">Load a backing track</small><audio id="audio" controls preload="metadata"></audio></div></div>
  <div class="spacer"></div><select id="stem" aria-label="Export layer"><option value="-1">All layers</option></select>
  <select id="bars" aria-label="Export length"><option>8 bars</option><option>16 bars</option><option>32 bars</option><option>64 bars</option></select>
  <button id="render">↓ Export WAV</button>
-</footer>
+</div>
 <div id="hint">Drag a knob up or down to adjust it. Double-click to reset. Exports exclude your backing track.</div>
+<a class="repo" href="https://github.com/sponnet/synths" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+</footer>
 <script src="expansion.js"></script><script src="engine.js"></script><script src="app.js"></script>
 </html>
