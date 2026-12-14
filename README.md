@@ -1,6 +1,6 @@
 # Studio
 
-[Open the instrument gallery](index.html) to choose between [STRATA](strata.html), a generative effects synth, and [FAULT](fault.html), a drum synth with an eight-bar sequencer.
+[Open the instrument gallery](https://sponnet-synths.netlify.app/) to choose between [STRATA](https://sponnet-synths.netlify.app/strata), a generative effects synth, and [FAULT](https://sponnet-synths.netlify.app/fault), a drum synth with an eight-bar sequencer.
 
 **English is the working language for this project.** Use English for project conversations, interface text, accessibility labels, documentation, and new code comments. Preserve user-defined preset names, filenames, and MIDI device names.
 
