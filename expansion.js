@@ -136,9 +136,21 @@ const expansion=[
  ['Wingbeat',2,217,0.88,6,37,0.58,'A flutter of short filtered air bursts'],
  ['Swoop',3,328,1.47,11,45,0.59,'A diving cry that springs back above the root'],
  ['Reed stab',3,154,0.54,4,39,0.63,'Clipped double reed with a sharp pitch scoop'],
- ['Flock',3,476,2.1,21,65,0.51,'Overlapping calls drifting apart in pitch']
+ ['Flock',3,476,2.1,21,65,0.51,'Overlapping calls drifting apart in pitch'],
+ ['Fog bank',0,73,5.7,30,45,0.7,'Two detuned horns beating over a sub tone'],
+ ['Parade',0,138,4.6,32,55,0.61,'A brass fifth rising through a narrow filter'],
+ ['Chimney',0,92,4.2,38,38,0.68,'A slowly buckling column of air'],
+ ['Mute',1,302,0.58,9,47,0.56,'A short pinched horn answered by breath'],
+ ['Lip bend',1,169,0.92,14,55,0.58,'An unsteady slur across a fifth'],
+ ['Whinny',1,347,1.26,16,43,0.51,'A rising squeal breaking into a descending shake'],
+ ['Key click',2,658,0.26,4,36,0.52,'Valve clack with a short tuned ring'],
+ ['Spittle',2,241,0.78,9,45,0.53,'Air sputtering through a muted tube'],
+ ['Tongue',2,314,0.65,6,56,0.52,'A hard triple attack with a clipped tail'],
+ ['Bellow',3,110,1.94,15,37,0.62,'An overblown low horn bending down'],
+ ['Signal',3,369,0.91,9,52,0.52,'Two sharply accented alarm notes'],
+ ['Tearout',3,132,1.44,12,43,0.57,'Brass splitting into a saturated octave']
 ]
-const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II','Caustic','Undercroft','Ricochet','Formants','Aviary']
+const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II','Caustic','Undercroft','Ricochet','Formants','Aviary','Foundry']
 const scenes=[
  ['Opening',[[12,15,16],[14,1],[13,0],[17]],36,64],
  ['Fracture',[[16],[18,22],[19,20,21,24],[23]],54,43],
@@ -166,7 +178,9 @@ const scenes=[
  ['Bird Circuit',[[110],[111,112],[115],[117]],42,38,3420,155,{'112':'Broken relay','115':'Tape dive','117':'Bare steel'}],
  ['Call and Response',[[132],[135,136],[138],[142]],41,38,4794,155,{'132':'Bare steel','142':'Tape dive'}],
  ['Empty Roost',[[134],[137],[140],[141,143]],24,57,3282,155,{'134':'Tunnel bend','140':'Broken relay'}],
- ['Brass Fragments',[[109],[136],[139],[117,142]],31,44,4422,155,{'109':'Backspin','117':'Brass steps','142':'Hollow wire'}]
+ ['Brass Fragments',[[109],[136],[139],[117,142]],31,44,4422,155,{'109':'Backspin','117':'Brass steps','142':'Hollow wire'}],
+ ['Valve Room',[[144],[147,148],[152],[154]],33,44,7284,163],
+ ['Bent Parade',[[145],[149],[150,151],[153,155]],37,43,3042,163,{'145':'Tunnel bend','151':'Backspin','153':'Bare steel'}]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
@@ -177,6 +191,7 @@ function expandedVoice(i){
 }
 // Each voice owns its phases, resonators and seeded random stream.
 function expandedSound(i,values,seed,sr){
+ if(i>=144)return hornShot(i,values,seed,sr)
  if(i>=132)return aviaryShot(i,values,seed,sr)
  if(i>=120)return formantShot(i,values,seed,sr)
  if(i>=84)return undergroundSound(i,values,seed,sr)
@@ -669,6 +684,44 @@ function aviaryShot(i,values,seed,sr){
   const x=Math.tanh((reed+noise*grain*breath*3+rough*grain*sin(.52*p+3*w))*(1+rough*grain*4))
   lp+=cut*(x-lp)
   out[k]=lp*env*Math.min(1,t/(.0006+.46*shape**3),(dur-t)/.018)
+  peak=Math.max(peak,Math.abs(out[k]))
+ }
+ for(let k=0;k<out.length;k++)out[k]*=.54/peak
+ return out
+}
+
+// A nonlinear lip oscillator feeds a pair of resonant bore modes.
+function hornShot(i,values,seed,sr){
+ const [pitch,len,shape,bend,color,grain,motion,char]=values.map(v=>v/100)
+ const [,,hz,seconds]=expansion[i-12],dur=seconds*2**((len-.5)*3)
+ const out=new Float32Array(Math.ceil(dur*sr)),rand=rng(seed),step=tau/sr
+ const root=hz*2**((pitch-.5)*4),bell=resonator(sr),tube=resonator(sr),phase=rand()*tau
+ let p=0,q=0,peak=.001,lp=0
+ for(let k=0;k<out.length;k++){
+  const t=k/sr,u=t/dur,a=sin(Math.PI*u),w=sin(phase+t*(9+motion*33))
+  const n=rand()*2-1,hit=Math.exp(-22*u)
+  let env=a**.65,ratio=1.008,slide=1,open=a,air=.12
+  switch(i){
+   case 144:ratio=1+.016*char;open=.2;break
+   case 145:ratio=1.498;open=u;break
+   case 146:slide=1-.29*a;air=.55;open=.4+.2*w;break
+   case 147:env=Math.exp(-u*4);open=hit;air+=u*2;break
+   case 148:slide=1+.49*a*a+.033*w;break
+   case 149:slide=.75+1.23*a+.13*w*u;env*=.81+.19*w;break
+   case 150:env=Math.exp(-14*u);air=4;ratio=2.57;break
+   case 151:env*=Math.max(0,w);air=2.2;break
+   case 152:env=Math.exp(-5*(u*3%1));open=env;break
+   case 153:slide=1.42-.61*u;open=1-u;ratio=1.51;break
+   case 154:env=sin(Math.PI*(u*2%1))**.45;slide=u<.5?1:1.26;break
+   case 155:ratio=2.01;open=u;slide=1+.03*w;break
+  }
+  const f=root*slide*2**((bend-.5)*2*(u-.5)+.013*w*motion-.12*hit)
+  p+=step*f;q+=step*f*ratio
+  const lip=Math.tanh((sin(p+.42*grain*sin(2*q))+.46*sin(q)+air*grain*n)*(1+grain*6))
+  const buzz=lip+.56*grain*Math.tanh(5*sin(3*p+sin(q)))
+  const x=buzz*.52+bell(buzz,f*(2+open*4+char),4)+tube(lip,f*2,7)*.43
+  lp+=(1-Math.exp(-step*(260+color*3700+open*1800)))*(x-lp)
+  out[k]=lp*env*Math.min(1,t/(.001+shape**3*.44),(dur-t)/.021)
   peak=Math.max(peak,Math.abs(out[k]))
  }
  for(let k=0;k<out.length;k++)out[k]*=.54/peak

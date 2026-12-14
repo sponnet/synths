@@ -20,7 +20,7 @@ Open [Studio on localhost](http://127.0.0.1:8000/) and keep the server running. 
 
 For a first listen, select **Water** and press **Autoplay**. Turn **Density** down for more space between sounds. Try **New seed** for a different arrangement or **Freeze 8** to repeat the first eight bars.
 
-- **Sound bank** contains 144 one-shots across Core, Echoes, Ritual, Transmission, Cuts, Industrial, Industrial II, Caustic, Undercroft, Ricochet, Formants, and Aviary. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
+- **Sound bank** contains 156 one-shots across Core, Echoes, Ritual, Transmission, Cuts, Industrial, Industrial II, Caustic, Undercroft, Ricochet, Formants, Aviary, and Foundry. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
 - **One-shot** lets you adjust pitch, duration, envelope, bend, color, texture, motion, character, level, pan, echo, and space. Click the waveform to replay the sound. **Randomize** changes its synthesis controls. **Reset** restores the default voice.
 - **Layers** lets you enable Atmosphere, Organic, Particles, and Events independently. Click a sound name to include or exclude it and use the slider to set the layer volume.
 - **Autoplay** provides density, variation, filtering, stereo width, timing, ducking, movement, and reverb controls. Set **Transpose** in semitones. Use **+ Save** to store a named preset in this browser.
@@ -35,6 +35,8 @@ For a dark industrial backing, select **Steelworks** and press **Autoplay**. Try
 
 **Aviary** pairs the two-note Peewit with a falling Croak in **Call and Response**. Match it with **Call break** and the Quill kit. Raise Motion on Warbler for a faster trill.
 
+**Foundry** adds 12 brass and valve sounds. Pair **Valve Room** with **Valve march** at 163 BPM. Switch to **Bent Parade** and **Pressure roll** for a denser second phrase.
+
 ### Twist
 
 Select a pad and choose an effect. **Mental cut** chops the attack into triplets. Change the rate to 1/32 and raise Warp for more pitch scatter. **Hollow wire** feeds a short resonator into a longer feedback loop. Try it on Marbles. **Tunnel bend** darkens a sustained tone. Sweep below 50 closes the filter, above 50 opens it. Drive adds grit before the filter.
@@ -47,7 +49,7 @@ Drag knobs vertically. Hold Shift for finer adjustment, double-click to reset, o
 
 ### Backing tracks and export
 
-The [sound guide](Luisterkaart.md) lists all 132 expansion sounds by bank and key. Use **+ Track** to audition your own audio alongside the synth.
+The [sound guide](Luisterkaart.md) lists all 144 expansion sounds by bank and key. Use **+ Track** to audition your own audio alongside the synth.
 
 **WAV** exports the selected one-shot with its effects tail. **Export WAV** renders all layers or a selected layer for 8, 16, 32, or 64 bars. Your backing track stays out of the export.
 
@@ -57,7 +59,7 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 
 ### Sequencer
 
-Choose any of 18 kits and 37 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 22 Live patterns at 130, 148, 155 BPM.
+Choose any of 19 kits and 39 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 24 Live patterns at 130, 148, 155, 163 BPM.
 
 In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting a pattern changes the internal tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
 

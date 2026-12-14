@@ -115,7 +115,7 @@ function waveform(canvas,sound){
   ctx.fillRect(x,h/2-max*43,1.7,1+(max-min)*43)
  }
 }
-const kitTones=[...tones,'#f8eaaf','#96d9c8','#f89984','#adbbff','#d6e47d','#a2d8ec','#e792ab','#e9c085','#ad99d9','#eab698','#84c9cb','#a7dc93']
+const kitTones=[...tones,'#f8eaaf','#96d9c8','#f89984','#adbbff','#d6e47d','#a2d8ec','#e792ab','#e9c085','#ad99d9','#eab698','#84c9cb','#a7dc93','#e9bc6c']
 kits.forEach(([name,desc],k)=>{
  const b=btn($('kits'),'',()=>{
   kit=k;choose();save()

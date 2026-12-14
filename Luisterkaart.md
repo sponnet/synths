@@ -4,6 +4,18 @@ Select a bank and press the listed key to play a sound. Press **Escape** to stop
 
 | Bank | Key | Pad | Sound |
 |---|---|---|---|
+| Foundry | A | Fog bank | Two detuned horns beating over a sub tone |
+| Foundry | S | Parade | A brass fifth rising through a narrow filter |
+| Foundry | D | Chimney | A slowly buckling column of air |
+| Foundry | F | Mute | A short pinched horn answered by breath |
+| Foundry | G | Lip bend | An unsteady slur across a fifth |
+| Foundry | H | Whinny | A rising squeal breaking into a descending shake |
+| Foundry | J | Key click | Valve clack with a short tuned ring |
+| Foundry | K | Spittle | Air sputtering through a muted tube |
+| Foundry | L | Tongue | A hard triple attack with a clipped tail |
+| Foundry | Z | Bellow | An overblown low horn bending down |
+| Foundry | X | Signal | Two sharply accented alarm notes |
+| Foundry | C | Tearout | Brass splitting into a saturated octave |
 | Aviary | A | Roost | A low flutter behind two beating reeds |
 | Aviary | S | Cloudbank | A slow swarm of glassy rising whistles |
 | Aviary | D | Windpipe | Hollow air opening into a distant howl |
