@@ -21,6 +21,20 @@
  <div class="line"><h2>02 &nbsp; One-shot</h2><span class="spacer"></span><button id="reset">Reset</button><button id="mutate">⤨ Randomize</button><button id="shot">↓ WAV</button></div>
  <button id="scope" title="Play one-shot"><canvas id="wave"></canvas><strong id="name"></strong><small id="duration"></small></button>
  <div class="line info"><small id="description"></small></div><div id="knobs"></div>
+ <div id="insert">
+  <div class="line"><h2>Twist · Pad FX</h2><button id="fxEnable" aria-pressed="false">Off</button>
+   <select id="fxPatch" aria-label="Twist preset"></select>
+   <button id="fxRoll" title="Vary this pad’s effects and audition it">⤨ Vary</button>
+   <button id="fxClear">Clear FX</button>
+  </div>
+  <div id="fxDials"></div>
+  <div class="line">
+   <label>Rate <select id="fxRate"></select></label>
+   <label>Filter <select id="fxFilter"><option>Low-pass</option><option>Band-pass</option><option>High-pass</option></select></label>
+   <label>Mix <input type="range" id="fxWet" min="0" max="100"> <output id="fxAmount"></output></label>
+  </div>
+  <small>Changes apply on the next hit. Click the waveform to replay.</small>
+ </div>
  </article>
 </section>
 <section>
@@ -45,5 +59,5 @@
 <div id="hint">Drag a knob up or down to adjust it. Double-click to reset. Exports exclude your backing track.</div>
 <a class="repo" href="https://github.com/sponnet/synths" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
 </footer>
-<script src="expansion.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<script src="expansion.js"></script><script src="twist.js"></script><script src="engine.js"></script><script src="app.js"></script>
 </html>

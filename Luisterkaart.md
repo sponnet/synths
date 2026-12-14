@@ -4,6 +4,30 @@ Select a bank and press the listed key to play a sound. Press **Escape** to stop
 
 | Bank | Key | Pad | Sound |
 |---|---|---|---|
+| Formants | A | Vigil | A low vowel choir drifting out of tune |
+| Formants | S | Murmur | Low muttering under a moving band of noise |
+| Formants | D | Bleed | A pitched breath dissolving into static |
+| Formants | F | Omen | Sliding open vowel that closes into a hum |
+| Formants | G | Mouth | Guttural pair of syllables with a rising inflection |
+| Formants | H | Wisp | Whisper answering a soft whistle |
+| Formants | J | Hush | Chopped consonant with a faint low note |
+| Formants | K | Skip | A clipped vowel skipping like a stuck record |
+| Formants | L | Cluck | A dry popping sound with a second hollow attack |
+| Formants | Z | Toll | Low bell singing through an open vowel |
+| Formants | X | Shrill | Thin high cry with trembling pitch |
+| Formants | C | Collapse | A descending group of voices breaking into static |
+| Ricochet | A | Undertow | Pulsing undertone with a receding comb resonance |
+| Ricochet | S | Smog | Air moving through a rough brass chord |
+| Ricochet | D | Wraith | Distant voices split into detuned bands |
+| Ricochet | F | Glint | Curved whistle ending in a brief trill |
+| Ricochet | G | Skitter | Accelerating chirps climbing a resonant sweep |
+| Ricochet | H | Throat | A broken vowel closing down into a growl |
+| Ricochet | J | Marbles | Hollow bouncing hits with shrinking gaps |
+| Ricochet | K | Shear | Sharp metal chatter gated in three bursts |
+| Ricochet | L | Crackle | Irregular short circuits over a dull ring |
+| Ricochet | Z | Brass | Clipped horn answered by two distant stabs |
+| Ricochet | X | Slingshot | Spring-like descent snapping back to pitch |
+| Ricochet | C | Exit | Heavy resonant fall that breaks into short repeats |
 | Caustic | A | Sump | Submerged bass with a slow vowel sweep |
 | Caustic | S | Corrode | Rasping filter closing over two offset saws |
 | Caustic | D | Reflux | Round resonant gulp with a sliding tail |

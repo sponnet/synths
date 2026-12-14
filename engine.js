@@ -23,7 +23,7 @@ function preset(index=0){
  [[11],[6,1],[7,8],[10]]]
  const scene=scenes[index-7]
  if(scene)banks[index]=scene[1].map(ids=>ids.slice())
- return {seed:scene?.[4]??3980+index*139,bpm:scene?.[5]??160,freeze:false,root:0,
+ return {twists:Object.fromEntries(Object.entries(scene?.[6]??{}).map(([id,name])=>[id,twistPatch(name)])),seed:scene?.[4]??3980+index*139,bpm:scene?.[5]??160,freeze:false,root:0,
  m:scene?[scene[2],43,scene[3],84,45,22,47,70]:[[39,41,57,78,40,22,47,78],[67,52,22,92,68,17,75,50],[30,25,78,65,56,28,24,85],[61,65,47,80,24,47,61,41],[75,78,30,95,21,30,84,53],[34,33,66,74,60,28,30,76],[40,56,38,86,67,13,39,44]][index],
  layers:banks[index].map((ids,i)=>({ids,on:!!ids.length,gain:[58,41,55,36][i]})),
  voices:names.map((_,i)=>i>=12?expandedVoice(i):[50,50,[9,15,12,25,65,28,10,9,6,56,8,65][i],
@@ -138,6 +138,7 @@ function rack(c,s,dest=c.destination){
  const lowBus=gain(.86)
  lowBus.connect(filter('highpass',32)).connect(tone)
  function update(state){
+  s=state
   tone.frequency.setTargetAtTime(16500*2**(-state.m[2]/25),c.currentTime,.025)
   room.gain.setTargetAtTime(state.m[7]/62,c.currentTime,.03)
   delay.delayTime.setTargetAtTime(45/state.bpm,c.currentTime,.025)
@@ -145,12 +146,12 @@ function rack(c,s,dest=c.destination){
  delay.delayTime.value=45/s.bpm
  update(s)
  function play({id,a,seed,amp=1},t){
-  const samples=synth(id,a,seed,sr),buf=c.createBuffer(1,samples.length,sr)
+  const samples=twistShot(synth(id,a,seed,sr),s.twists[id],s.bpm,sr,seed),buf=c.createBuffer(1,samples.length,sr)
   buf.copyToChannel(samples,0)
   const src=c.createBufferSource(),pan=c.createStereoPanner()
   src.buffer=buf;pan.pan.value=clamp(a[9]/100)*2-1
   src.connect(gain(amp*a[8]/100)).connect(pan)
-  pan.connect([60,61,62,72,74,77,78,81,84,85,92,96,97,105,106].includes(id)?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
+  pan.connect([60,61,62,72,74,77,78,81,84,85,92,96,97,105,106,108,119,120,121,129,131].includes(id)?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
   src.start(t)
   return src
  }

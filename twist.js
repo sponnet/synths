@@ -1,0 +1,83 @@
+// Per-pad insert, before the level, pan, echo and room sends.
+// Amounts are percentages. Rates index musical divisions of a quarter-note beat.
+const twistRates=['1/8','1/8T','1/16','1/16T','1/32','1/32T','1/64']
+const twistBeats=[1/2,1/3,1/4,1/6,1/8,1/12,1/16]
+const twistControls=['Drive','Stutter','Cutoff','Sweep','Feedback','Warp']
+const twistPatches={
+ 'Bare steel':[42,0,71,47,9,10],
+ 'Mental cut':[53,94,58,27,22,37],
+ 'Tape dive':[31,45,68,11,45,76],
+ 'Hollow wire':[29,12,39,68,83,32],
+ 'Broken relay':[68,86,62,81,62,70],
+ 'Tunnel bend':[47,0,39,32,74,89]
+}
+function twistPatch(name='Bare steel'){
+ const [rate,type,mix]={
+  'Bare steel':[2,'Low-pass',65],'Mental cut':[3,'Band-pass',88],
+  'Tape dive':[1,'Low-pass',78],'Hollow wire':[4,'High-pass',69],
+  'Broken relay':[5,'Band-pass',79],'Tunnel bend':[2,'Low-pass',75]
+ }[name]
+ return {name,rate,type,mix,enabled:true,values:twistPatches[name].slice()}
+}
+function twistTail(patch,bpm){
+ if(!patch?.enabled||!patch.mix)return 0
+ return (patch.values[1]?4*twistBeats[patch.rate]*60/bpm:0)+(patch.values[4]?2.5:0)
+}
+function twistShot(input,patch,bpm,sr,seed){
+ if(!patch?.enabled||!patch.mix)return input
+ const [drive,stutter,cutoff,sweep,feedback,warp]=patch.values.map(x=>x/100)
+ const wet=patch.mix/100,period=60/bpm*twistBeats[patch.rate]
+ const size=Math.round(sr*period),tail=Math.ceil(twistTail(patch,bpm)*sr)
+ const out=new Float32Array(input.length+tail)
+ const random=rng(seed^0x73caa),phase=random()*tau
+ const grit=1+drive*drive*22,filterType=patch.type
+ const pitch=2**((sweep-.5)*4),freq=45*2**(cutoff*8)
+ const fade=Math.min(.003*sr,size*.1)
+ // Windowed retriggers capture a slice every four subdivisions. Keep the attack intact.
+ let read=0,ratio=1,slice=0,ic1=0,ic2=0,dc=0
+ const short=new Float32Array(Math.ceil(.055*sr)),long=new Float32Array(Math.ceil(.7*sr))
+ let dampA=0,dampB=0,g=0
+ const tap=(line,k,delay)=>{
+  const at=(k%line.length+line.length-delay*sr),j=Math.floor(at),f=at-j
+  return line[j%line.length]*(1-f)+line[(j+1)%line.length]*f
+ }
+ for(let k=0;k<out.length;k++){
+  const dry=input[k]||0,t=k/sr
+  let x=dry
+  if(stutter){
+   const sub=Math.floor(k/size),offset=k%size
+   if(!offset){
+    if(sub%4===0)slice=Math.min(k,Math.max(0,input.length-size*2))
+    read=slice
+    ratio=sub%4===0?1:2**(warp*(random()-.5)*1.6)
+   }
+   const j=Math.floor(read),samp=(input[j]||0)*(1-read+j)+(input[j+1]||0)*(read-j)
+   const env=Math.min(1,offset/fade,(size-offset)/fade)*Math.max(0,1-Math.max(0,k-input.length)/(4*size))
+   x=dry*(1-stutter)+stutter*samp*env
+   read+=ratio
+  }
+  x=Math.tanh(x*grit)/(1+drive*1.6)
+  // Topology-preserving state-variable filter. Sweep pivots around the cutoff.
+  if(!(k%8)){
+   const u=Math.min(1,k/input.length)
+   const hz=freq*pitch**(2*u-1)*2**(.4*warp*sin(phase+t*6))
+   g=Math.tan(Math.PI*Math.min(.42,hz/sr))
+  }
+  const band=(ic1+g*(x-ic2))/(1+g*(g+.66)),low=ic2+g*band
+  ic1=2*band-ic1;ic2=2*low-ic2
+  x=filterType==='High-pass'?x-low-.66*band:filterType==='Band-pass'?band:low
+  if(feedback){
+   // A pitch-modulated comb feeds a second, tempo-related echo. Saturate inside each loop.
+   const wobble=sin(t*4.6+phase)
+   const a=tap(short,k,.009+warp*(.009+.007*wobble))
+   const b=tap(long,k,Math.min(.62,period*1.5)+warp*.006*sin(t*3.1))
+   dampA+=.56*(a-dampA);dampB+=.34*(b-dampB)
+   short[k%short.length]=Math.tanh(x+feedback*.86*dampA)
+   long[k%long.length]=Math.tanh(.58*dampA+feedback*.82*dampB)
+   x+=feedback*(dampA*.72+dampB*.82)
+  }
+  dc+=(x-dc)*(1-Math.exp(-tau*22/sr))
+  out[k]=dry*(1-wet)+wet*.64*Math.tanh((x-dc)*1.44)*Math.min(1,(out.length-k)/(.018*sr))
+ }
+ return out
+}

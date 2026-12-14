@@ -21,7 +21,7 @@ article:last-child{flex:1}
 .line{justify-content:space-between}
 h2,small,label,#hint,kbd{font:12px ui-monospace,Menlo,monospace;color:var(--soft)}
 h2{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#ced5d6;margin:0}
-#pads,#knobs,#macros{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:18px}
+#pads,#knobs,#fxDials,#macros{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:18px}
 #pads button{padding:10px 8px;display:grid;grid-template-columns:1fr auto;text-align:left;background:#23272b;border-top:2px solid var(--color)}
 #pads canvas{width:100%;height:34px;grid-column:span 2;margin-top:9px}
 kbd{font-size:11px}
@@ -30,7 +30,7 @@ kbd{font-size:11px}
 #wave{width:100%;height:93px;display:block}
 #scope strong,#duration{position:absolute;left:10px;top:7px;color:var(--color);background:#121517cb;padding:2px 6px;border-radius:4px}
 #duration{left:auto;right:10px}
-#knobs,#macros{text-align:center;row-gap:19px;font-size:13px;margin:22px 0 4px;user-select:none}
+#knobs,#fxDials,#macros{text-align:center;row-gap:19px;font-size:13px;margin:22px 0 4px;user-select:none}
 #macros{grid-template-columns:repeat(4,1fr)}
 .dial{width:58px;height:58px;margin:0 auto 5px;position:relative;cursor:ns-resize;touch-action:none;border-radius:50%;background:conic-gradient(from 225deg,var(--color) var(--rot),#41464b var(--rot) 270deg,transparent 270deg)}
 .dial:before{content:'';position:absolute;inset:3px;border-radius:50%;background:linear-gradient(#41464a,#25282b);border:4px solid #191c1f;box-shadow:inset 0 1px #ffffff38}
@@ -67,3 +67,15 @@ audio{display:block;height:32px;width:320px;margin-top:4px}
 footer>.repo{display:table;margin:auto}
 .repo{color:var(--soft);font:12px ui-monospace,Menlo,monospace;text-decoration:none;display:inline-block;padding:6px 0}
 .repo:hover,.repo:focus-visible{color:var(--color)}
+#insert{border-top:1px solid var(--edge);margin-top:19px;padding-top:16px}
+#insert .line{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+#insert h2{color:var(--color);margin-right:auto}
+#insert button,#insert select{padding:6px 8px;font-size:12px}
+#fxEnable[aria-pressed=true]{background:var(--color);color:#101214}
+#fxWet{vertical-align:middle;accent-color:var(--color);padding:0;width:95px}
+#fxAmount{color:var(--color);display:inline-block;width:4ch}
+#fxDials{margin:16px 0}
+#fxDials small{color:var(--color);margin-top:4px}
+#insert>small{margin-top:12px}
+#pads .processed kbd:before{content:'● ';color:var(--color)}
+@media(max-width:620px){#fxDials{grid-template-columns:repeat(3,1fr)}}

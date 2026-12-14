@@ -100,9 +100,33 @@ const expansion=[
  ['Spoke',2,603,0.64,5,39,0.63,'Metallic flutter with a dry stop'],
  ['Breach',3,65,2.25,4,30,0.8,'Cavernous thud with an expanding noise tail'],
  ['Dynamo',3,95,2.67,27,65,0.66,'Motor revving through ragged bands of noise'],
- ['Klaxon',3,393,2.05,26,34,0.5,'Distant falling siren answered by a faint overtone']
+ ['Klaxon',3,393,2.05,26,34,0.5,'Distant falling siren answered by a faint overtone'],
+ ['Undertow',0,62,6,36,39,0.8,'Pulsing undertone with a receding comb resonance'],
+ ['Smog',0,128,5,39,58,0.68,'Air moving through a rough brass chord'],
+ ['Wraith',0,186,4.7,47,45,0.64,'Distant voices split into detuned bands'],
+ ['Glint',1,710,0.85,16,63,0.47,'Curved whistle ending in a brief trill'],
+ ['Skitter',1,565,1.52,12,65,0.53,'Accelerating chirps climbing a resonant sweep'],
+ ['Throat',1,116,1.48,14,39,0.6,'A broken vowel closing down into a growl'],
+ ['Marbles',2,283,1.08,4,36,0.61,'Hollow bouncing hits with shrinking gaps'],
+ ['Shear',2,544,0.53,5,32,0.6,'Sharp metal chatter gated in three bursts'],
+ ['Crackle',2,1020,0.96,6,55,0.54,'Irregular short circuits over a dull ring'],
+ ['Brass',3,147,1.54,16,49,0.55,'Clipped horn answered by two distant stabs'],
+ ['Slingshot',3,226,0.94,9,47,0.56,'Spring-like descent snapping back to pitch'],
+ ['Exit',3,88,2.1,8,33,0.71,'Heavy resonant fall that breaks into short repeats'],
+ ['Vigil',0,107,7.8,31,46,0.71,'A low vowel choir drifting out of tune'],
+ ['Murmur',0,78,6.6,35,49,0.73,'Low muttering under a moving band of noise'],
+ ['Bleed',0,158,5.5,35,64,0.55,'A pitched breath dissolving into static'],
+ ['Omen',1,132,2.1,14,41,0.59,'Sliding open vowel that closes into a hum'],
+ ['Mouth',1,87,1.1,21,60,0.58,'Guttural pair of syllables with a rising inflection'],
+ ['Wisp',1,298,1.58,29,53,0.54,'Whisper answering a soft whistle'],
+ ['Hush',2,134,0.42,5,39,0.63,'Chopped consonant with a faint low note'],
+ ['Skip',2,124,0.95,6,47,0.57,'A clipped vowel skipping like a stuck record'],
+ ['Cluck',2,186,0.57,6,31,0.65,'A dry popping sound with a second hollow attack'],
+ ['Toll',3,113,2.85,9,47,0.64,'Low bell singing through an open vowel'],
+ ['Shrill',3,364,1.43,18,55,0.41,'Thin high cry with trembling pitch'],
+ ['Collapse',3,144,3.8,28,21,0.65,'A descending group of voices breaking into static']
 ]
-const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II','Caustic','Undercroft']
+const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II','Caustic','Undercroft','Ricochet','Formants']
 const scenes=[
  ['Opening',[[12,15,16],[14,1],[13,0],[17]],36,64],
  ['Fracture',[[16],[18,22],[19,20,21,24],[23]],54,43],
@@ -121,7 +145,13 @@ const scenes=[
  ['Black Acid',[[84,85],[86,88],[87,94],[92]],42,49,1319,130],
  ['Solvent',[[93],[90],[89,94],[91,95]],34,58,3631,130],
  ['Cold Chamber',[[96,98],[99,100],[102,103],[105]],31,62,8476,148],
- ['Alarm Shift',[[97],[101],[102,104],[106,107]],39,43,3171,148]
+ ['Alarm Shift',[[97],[101],[102,104],[106,107]],39,43,3171,148],
+ ['Scatter',[[108],[112,113],[114,115],[117,118]],39,39,2416,148],
+ ['Night Shift',[[109,110],[111],[116],[119]],33,60,5716,148],
+ ['Lost Transmission',[[120,121],[123,125],[126,127],[129]],32,48,7291,148],
+ ['Last Voice',[[122],[124],[128],[130,131]],29,53,6732,148],
+ ['Choir Collapse',[[122],[125],[114],[130]],29,53,4056,155,{'122':'Tunnel bend','114':'Hollow wire','130':'Mental cut'}],
+ ['Bird Circuit',[[110],[111,112],[115],[117]],42,38,3420,155,{'112':'Broken relay','115':'Tape dive','117':'Bare steel'}]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
@@ -132,6 +162,7 @@ function expandedVoice(i){
 }
 // Each voice owns its phases, resonators and seeded random stream.
 function expandedSound(i,values,seed,sr){
+ if(i>=120)return formantShot(i,values,seed,sr)
  if(i>=84)return undergroundSound(i,values,seed,sr)
  if(i>=72)return industrialSound(i,values,seed,sr)
  const [pitch,len,shape,bend,color,grain,motion,char]=values.map(x=>x/100)
@@ -482,6 +513,34 @@ function undergroundSound(i,values,seed,sr){
    if(i===84||i===92)x+=.58*sin(z)*gain
   }
   else switch(i){
+   case 108:
+    x=(sin(p)+.42*sin(q*2.013)+grain*6*r(n,f*(2+char*3),17))*(.67+.33*w);break
+   case 109:
+    x=Math.tanh(2*filter(2*(p/tau%1)-1+.45*sin(q*1.49)+grain*n*.65,f*(2.5+char*4+w),.33));break
+   case 110:
+    x=r(n,f*(2+.24*w),48)+s(n,f*(3+char*.44-.15*w),66)+grain*.025*sin(q*1.5+w);break
+   case 111:
+    z+=step*f*(.67+.94*a+.064*sin(t*100)*u*motion*3)
+    x=sin(z+grain*sin(z*2.2))*a**2*(1-.38*char+.38*char*sin(72*t));break
+   case 112:case 114:{
+    const count=4+Math.floor(motion*10),v=(count*(.38*u+.62*u*u))%1
+    z+=step*f*(i===112?.75+1.6*v*v:1+.93*Math.exp(-v*15))
+    x=(sin(z+grain*sin(z*(1.9+char)))+.32*sin(z*2.73))*(i===112?sin(Math.PI*v)**2*a:Math.exp(-v*6)*(1-u));break}
+   case 113:{
+    const source=2*(p/tau%1)-1+grain*n*.22
+    x=Math.tanh(5*r(source,f*(2+6*a),10)+5*s(source,f*(12+char*5*w),8))*(.52+.48*w)*a;break}
+   case 115:case 116:{
+    const v=(u*(i===115?3:12+Math.floor(motion*13)))%1
+    const env=i===115?sin(Math.PI*v)**3:Math.exp(-v*11)*(.55+.45*w)
+    x=(grain*n+.5*sin(p+3*sin(q*(1.32+char)))+r(n,3*f,19))*env*(1-u)**.4;break}
+   case 117:{
+    const v=u*3%1
+    x=Math.tanh(3*filter(2*(p/tau%1)-1+.4*sin(q*2)+grain*.12*n,f*(2+7*sin(Math.PI*v)),.46-char*.31))*sin(Math.PI*v)**.58*(1-u);break}
+   case 118:
+    z+=step*f*(.55+2.6*(1-a)**2+.09*w)
+    x=sin(z+grain*3*sin(z*(1.51+char)))*Math.exp(-u*2);break
+   case 119:
+    x=Math.tanh(2*sin(p+grain*2*sin(q*1.53))+r(n,f*(4+char*4),5)*2)*(.54+.46*sin(u*(16+motion*38)))*(1-u)**1.5;break
    case 96:
     x=(sin(p)+.68*sin(q)+grain*7*r(n,f*2,4))*(.71+.29*sin(t*(7+motion*9)+char*w));break
    case 97:
@@ -516,6 +575,45 @@ function undergroundSound(i,values,seed,sr){
   lp+=cut*(x-lp)
   const env=layer===0?a**(.46+shape*1.64):Math.min(1,t/(.0007+shape**3*.38),(dur-t)/.03)
   out[k]=lp*env;peak=Math.max(peak,Math.abs(out[k]))
+ }
+ for(let k=0;k<out.length;k++)out[k]*=.54/peak
+ return out
+}
+
+// Three independently moving formants driven by a glottal pulse and breath.
+function formantShot(i,values,seed,sr){
+ const [pitch,len,shape,bend,color,grain,motion,char]=values.map(v=>v/100)
+ const [,layer,hz,seconds]=expansion[i-12]
+ const dur=seconds*2**((len-.5)*3),out=new Float32Array(Math.ceil(sr*dur))
+ const root=hz*2**((pitch-.5)*4),step=tau/sr,rand=rng(seed)
+ const r=resonator(sr),s=resonator(sr),h=resonator(sr),phase=rand()*tau
+ const cut=1-Math.exp(-step*280*2**(color*6)),throat=2**((char-.5)*1.6)
+ let p=0,q=0,lp=0,peak=.00001
+ for(let k=0;k<out.length;k++){
+  const t=k/sr,u=t/dur,a=sin(Math.PI*u),n=2*rand()-1
+  const w=sin(phase+t*(1+motion*6)),f=root*2**((bend-.5)*3*(u-.5)+.015*motion*w)
+  let open=.5+.4*w,env=a,breath=grain*.24,slide=1,extra=0
+  switch(i){
+   case 120:open=.31+.28*w;slide=1+.016*sin(t*4.5);break
+   case 121:env*=.48+.52*sin(t*(11+motion*14))**2;open*=.55;breath+=.25;break
+   case 122:breath+=u*2;open=u;break
+   case 123:open=(1-u)**2;slide=1+.31*a;break
+   case 124:open=u*2%1;env=sin(Math.PI*open)**.65;slide=.8+.42*u;break
+   case 125:breath+=1.8*u;extra=.15*sin(p)*a**4;open=a;break
+   case 126:breath+=3;env=Math.exp(-u*5);open=.3+u*.48;break
+   case 127:open=(u*(3+Math.floor(motion*5)))%1;env=sin(Math.PI*open)**.32*(1-u*.77);break
+   case 128:open=u*2%1;env=Math.exp(-open*11)*(1-u);slide=1+2*env;break
+   case 129:extra=(.22*sin(p)+.12*sin(2.713*q))*Math.exp(-u*6);env=Math.exp(-u*3);break
+   case 130:slide=1+.41*a+.07*sin(49*t)*motion;open=.84-.53*u;break
+   case 131:breath+=u*u*1.6;open=1-u;slide=1-u*.41;env*=.7+.3*sin(t*t*4);break
+  }
+  p+=step*f*slide;q+=step*f*slide*1.014
+  const pulse=Math.max(0,sin(p))**4+.72*Math.max(0,sin(q))**3-.34
+  const src=pulse+breath*n
+  const x=(r(src,(300+540*open)*throat,7)+.77*s(src,(1760-810*open)*throat,10)+.47*h(src,(2500+310*w)*throat,14))*env+extra
+  lp+=cut*(x-lp)
+  out[k]=lp*Math.min(1,t/(.0007+shape**3*.4),(dur-t)/.03)
+  peak=Math.max(peak,Math.abs(out[k]))
  }
  for(let k=0;k<out.length;k++)out[k]*=.54/peak
  return out

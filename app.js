@@ -27,7 +27,8 @@ function flash(i){
 }
 function draw(canvas,i,full=false){
  const w=canvas.width=full?1440:210,h=canvas.height=full?180:66,ctx=canvas.getContext('2d')
- const data=synth(i,s.voices[i],s.seed,full?24000:12000)
+ const sr=full?24000:12000
+ const data=twistShot(synth(i,s.voices[i],s.seed,sr),s.twists[i],s.bpm,sr,s.seed)
  ctx.fillStyle=colors[group(i)]
  for(let x=0;x<w;x+=3){
   let max=0
@@ -54,6 +55,7 @@ function showPage(n){
  page=n
  ;[...$('sections').children].forEach((el,j)=>el.classList.toggle('active',j===page))
  ;[...$('pads').children].forEach((el,i)=>{
+  el.classList.toggle("processed",!!s.twists[i]?.enabled)
   el.hidden=Math.floor(i/12)!==page
   if(!el.hidden)draw(el.querySelector('canvas'),i)
  })
@@ -61,7 +63,8 @@ function showPage(n){
 function wave(){
  draw($('wave'),id,true)
  draw($('pads').children[id].querySelector('canvas'),id)
- $('duration').textContent=(length[id]*2**((s.voices[id][1]/100-.5)*3)).toFixed(2)+' s'
+ $('pads').children[id].classList.toggle('processed',!!s.twists[id]?.enabled)
+ $('duration').textContent=(twistTail(s.twists[id],s.bpm)+length[id]*2**((s.voices[id][1]/100-.5)*3)).toFixed(2)+' s'
 }
 function dials(el,nms,arr,defaults,update){
  el.replaceChildren()
@@ -87,7 +90,46 @@ function dials(el,nms,arr,defaults,update){
  })
 }
 let frame
+const patchNames=Object.keys(twistPatches)
+options($('fxPatch'),['Choose FX…',...patchNames])
+$('fxPatch').options[0].disabled=true
+options($('fxRate'),twistRates)
+function insertEditor(){
+ const patch=s.twists[id]??twistPatch()
+ const enabled=!!s.twists[id]?.enabled
+ const defaults=twistPatch(patch.name)
+ function power(on){
+  patch.enabled=on;s.twists[id]=patch
+  $('fxPatch').selectedIndex=patchNames.indexOf(patch.name)+1
+  $('fxEnable').setAttribute('aria-pressed',on)
+  $('fxEnable').textContent=on?'On':'Off'
+  cancelAnimationFrame(frame);frame=requestAnimationFrame(wave)
+ }
+ $('fxEnable').setAttribute('aria-pressed',enabled)
+ $('fxEnable').textContent=enabled?'On':'Off'
+ $('fxEnable').onclick=()=>power(!s.twists[id]?.enabled)
+ $('fxPatch').selectedIndex=s.twists[id]?patchNames.indexOf(patch.name)+1:0
+ $('fxPatch').onchange=e=>{
+  if(e.target.selectedIndex===0)return
+  s.twists[id]=twistPatch(patchNames[e.target.selectedIndex-1]);editor();hit()
+ }
+ $('fxRate').value=patch.rate
+ $('fxRate').onchange=e=>{patch.rate=+e.target.value;power(true)}
+ $('fxFilter').value=patch.type
+ $('fxFilter').onchange=e=>{patch.type=e.target.value;power(true)}
+ $('fxWet').value=patch.mix
+ $('fxAmount').textContent=patch.mix+'%'
+ $('fxWet').oninput=e=>{patch.mix=+e.target.value;$('fxAmount').textContent=patch.mix+'%';power(true)}
+ $('fxRoll').onclick=()=>{
+  patch.values=patch.values.map((v,i)=>Math.round(100*clamp((v+(Math.random()-.5)*(i===4?30:62))/100)))
+  patch.rate=Math.floor(Math.random()*twistRates.length);patch.enabled=true
+  s.twists[id]=patch;editor();hit()
+ }
+ $('fxClear').onclick=()=>{delete s.twists[id];editor()}
+ dials($('fxDials'),twistControls,patch.values,defaults.values,()=>power(true))
+}
 function editor(){
+ insertEditor()
  $('description').textContent=expansion[id-12]?.[7]??labels[group(id)]+' · '+names[id]
  $('name').textContent='▶ '+names[id]
  ;[...$('pads').children].forEach((el,i)=>el.classList.toggle('active',i===id))
@@ -147,7 +189,7 @@ $('stop').onclick=stop
 $('scope').onclick=()=>hit()
 $('reset').onclick=()=>{s.voices[id]=preset().voices[id];editor();hit()}
 $('mutate').onclick=()=>{s.voices[id]=s.voices[id].map((x,i)=>i<8?Math.round(15+Math.random()*70):x);editor();hit()}
-$('tempo').onchange=e=>{e.target.value=s.bpm=Math.max(50,Math.min(240,Math.round(+e.target.value)));fx?.update(s)}
+$('tempo').onchange=e=>{e.target.value=s.bpm=Math.max(50,Math.min(240,Math.round(+e.target.value)));fx?.update(s);wave()}
 $('root').onchange=e=>s.root=+e.target.value
 $('seed').onchange=e=>{s.seed=Math.min(999999,Math.max(1,Math.round(+e.target.value)));ui()}
 $('shuffle').onclick=()=>{s.seed=1+Math.floor(Math.random()*999999);ui()}
@@ -155,6 +197,7 @@ $('freeze').onclick=()=>{s.freeze=!s.freeze;bar=0;$('freeze').classList.toggle('
 $('bank').onchange=e=>{
  const i=+e.target.value
  s=i<titles.length?preset(i):structuredClone(saved[i-titles.length].s)
+ s.twists??={}
  if(s.voices.length<names.length)s.voices.push(...preset().voices.slice(s.voices.length))
  if(i<titles.length)id=i<7?0:([12,19,25,30,35,42,43,47,57,60,61][i-7]??s.layers[0].ids[0])
  bar=0;ui()
@@ -184,7 +227,7 @@ async function render(shot){
  const btn=$(shot?'shot':'render'),old=btn.textContent
  btn.disabled=true;btn.textContent='Rendering…'
  try{
-  const dur=shot?length[n]*2**((state.voices[n][1]/100-.5)*3)+5:bars*240/state.bpm
+  const dur=shot?twistTail(state.twists[n],state.bpm)+length[n]*2**((state.voices[n][1]/100-.5)*3)+5:bars*240/state.bpm
   // Render the end of the sequence before bar one so tails cross the loop boundary.
   const sr=44100,pre=shot?0:Math.ceil(24*state.bpm/240),offset=Math.round(pre*240/state.bpm*sr)
   const ctx=new OfflineAudioContext(2,offset+Math.round(dur*sr),sr)
