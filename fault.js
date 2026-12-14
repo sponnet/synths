@@ -14,7 +14,7 @@ try{
   mix.channels.forEach((ch,i)=>{
    if(!ch.sends||(!saved.sendVersion&&ch.sends.every(v=>v===100)))ch.sends=defaultSends(i)
   })
-  if(settings.length<kits.length)settings.push(kits[6][2].slice())
+  while(settings.length<kits.length)settings.push(kits[settings.length][2].slice())
   while(patterns.length<phrases.length)patterns.push(sequence(patterns.length))
  }
 }catch{}
@@ -115,7 +115,7 @@ function waveform(canvas,sound){
   ctx.fillRect(x,h/2-max*43,1.7,1+(max-min)*43)
  }
 }
-const kitTones=[...tones,'#f8eaaf']
+const kitTones=[...tones,'#f8eaaf','#96d9c8','#f89984','#adbbff','#d6e47d','#a2d8ec','#e792ab','#e9c085','#ad99d9']
 kits.forEach(([name,desc],k)=>{
  const b=btn($('kits'),'',()=>{
   kit=k;choose();save()
@@ -152,20 +152,28 @@ function selectBar(b){
  paint()
 }
 $('follow').onclick=()=>{setFollow(!follow);if(follow&&current>=0){page=current>>4;paint()}}
-const groups=['Core · 160 BPM','Pulse · 165 BPM'].map(label=>{
+const groups=['Core · 160 BPM','Pulse · 165 BPM','Live · 8 bars'].map(label=>{
  const group=document.createElement('optgroup')
  group.label=label;$('patterns').append(group);return group
 })
-phrases.forEach(([title],i)=>groups[i>=8?1:0].append(new Option(title,i)))
+const phraseTempo=i=>phrases[i][2]??(i>=8?165:160)
+phrases.forEach(([title,_,tempo],i)=>groups[i>=liveStart?2:i>=8?1:0].append(new Option(tempo?title+' · '+tempo+' BPM':title,i)))
+$('matchKit').onclick=()=>{
+ kit=phrases[pattern][3];choose();save()
+ if(!playing){audio();sound(0)}
+}
 function showPattern(){
  $('patterns').value=pattern
+ const match=phrases[pattern][3]
+ $('matchKit').hidden=match===undefined
+ if(match!==undefined)$('matchKit').textContent='Load '+kits[match][0]+' kit'
  paint()
 }
 $('patterns').onchange=e=>{
  const previous=pattern
  pattern=+e.target.value
- if(!externalClock&&(pattern>=8||previous>=8&&bpm===165)){
-  bpm=pattern>=8?165:160;$('bpm').value=bpm;updateMix()
+ if(!externalClock&&(pattern>=8||previous>=8&&bpm===phraseTempo(previous))){
+  bpm=phraseTempo(pattern);$('bpm').value=bpm;updateMix()
  }
  if(!playing&&!externalClock){page=0;index=0}
  showPattern();save()
@@ -379,7 +387,7 @@ function buildMixer(){
  }
  $('bypass').onclick=()=>{bypass=!bypass;switches()}
  $('pulse').onclick=()=>{
-  kit=6;if(pattern<8)pattern=8;if(!externalClock)bpm=165;$('bpm').value=bpm
+  kit=6;if(pattern<8||pattern>=liveStart)pattern=8;if(!externalClock)bpm=165;$('bpm').value=bpm
   if(!playing&&!externalClock)page=index=0
   bypass=false
   const previous=mix.channels

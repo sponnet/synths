@@ -75,9 +75,34 @@ const expansion=[
  ['Screech',3,930,1.56,27,59,0.38,'Steel rubbing against steel with unstable feedback'],
  ['Reactor',0,46,8.2,25,51,0.77,'Pulsing sub-bass with drifting harmonics'],
  ['Debris',2,475,1.64,4,47,0.69,'Fragments scattering and bouncing on a steel floor'],
- ['Howl',3,285,4.6,38,43,0.49,'A distant alarm dissolving into feedback']
+ ['Howl',3,285,4.6,38,43,0.49,'A distant alarm dissolving into feedback'],
+
+ ['Sump',0,52,6,40,45,0.8,'Submerged bass with a slow vowel sweep'],
+ ['Corrode',0,73,4,43,33,0.72,'Rasping filter closing over two offset saws'],
+ ['Reflux',1,125,0.86,12,35,0.6,'Round resonant gulp with a sliding tail'],
+ ['Spit',2,195,0.37,4,49,0.55,'Short acid squelch with a snapped cutoff'],
+ ['Gurgle',1,112,1.58,17,45,0.67,'Uneven hollow bubbling in a deep tube'],
+ ['Etch',2,340,0.74,8,66,0.5,'Three quick upward filter flicks'],
+ ['Slither',1,114,1.8,25,57,0.58,'Legato bass sliding into a high whistle'],
+ ['Spiral',3,139,2.1,14,66,0.52,'Accelerating resonant spiral'],
+ ['Drain',3,83,1.5,10,25,0.75,'A plunging distorted bass stab'],
+ ['Fumes',0,204,5.6,42,60,0.68,'Airy fizz rising behind a moving drone'],
+ ['Pitting',2,210,0.92,9,47,0.57,'Broken sequence of dry resonant ticks'],
+ ['Venom',3,92,1.86,23,52,0.57,'Choked double growl with a sharp upper edge'],
+ ['Cistern',0,54,7,43,42,0.78,'A deep chamber pulsing under slow machinery'],
+ ['Gantry',0,96,5,39,62,0.77,'Sweeping steel over a distant grinding motor'],
+ ['Downpour',0,191,5.2,47,38,0.68,'Descending filtered static and a thin metallic note'],
+ ['Lurch',1,109,1.42,19,37,0.62,'Strained mechanical groan catching twice'],
+ ['Swipe',1,296,0.77,17,75,0.58,'Backwards scrape ending in a hard cutoff'],
+ ['Signal',1,625,1.05,15,61,0.38,'A sliding whistle with a bent release'],
+ ['Knuckle',2,197,0.45,4,44,0.78,'Hollow knock with a dark rim'],
+ ['Shards',2,807,0.87,6,54,0.43,'Three fragments of glass falling in sequence'],
+ ['Spoke',2,603,0.64,5,39,0.63,'Metallic flutter with a dry stop'],
+ ['Breach',3,65,2.25,4,30,0.8,'Cavernous thud with an expanding noise tail'],
+ ['Dynamo',3,95,2.67,27,65,0.66,'Motor revving through ragged bands of noise'],
+ ['Klaxon',3,393,2.05,26,34,0.5,'Distant falling siren answered by a faint overtone']
 ]
-const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II']
+const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II','Caustic','Undercroft']
 const scenes=[
  ['Opening',[[12,15,16],[14,1],[13,0],[17]],36,64],
  ['Fracture',[[16],[18,22],[19,20,21,24],[23]],54,43],
@@ -92,16 +117,22 @@ const scenes=[
  ['Deep Shaft',[[60,61],[65],[66,68],[71]],31,69,6154],
  ['Abandoned Factory',[[72,78],[76],[82],[74,83]],23,57,7627],
  ['Under Pressure',[[81,78],[75,76],[79],[77]],36,64,8368],
- ['Scrapyard',[[72],[73,75],[79,82],[74,80]],56,39,7724]
+ ['Scrapyard',[[72],[73,75],[79,82],[74,80]],56,39,7724],
+ ['Black Acid',[[84,85],[86,88],[87,94],[92]],42,49,1319,130],
+ ['Solvent',[[93],[90],[89,94],[91,95]],34,58,3631,130],
+ ['Cold Chamber',[[96,98],[99,100],[102,103],[105]],31,62,8476,148],
+ ['Alarm Shift',[[97],[101],[102,104],[106,107]],39,43,3171,148]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
+ if(i>=84)return [50,50,shape,bend,[48,56,71,55][l],47,53,55,[73,62,57,56][l],50,[16,44,37,48][l],[44,54,38,64][l]]
  if(i>=72)return [50,50,shape,bend,[52,57,75,60][l],56,48,53,[73,62,69,54,49,65,75,53,38,72,65,49][i-72],50,[14,35,25,39][l],[43,54,39,60][l]]
  if(i>=60)return [50,50,shape,bend,l===2?81:54,49,49,54,[78,72,72,61,40,62,70,69,69,64,44,68][i-60],50,[12,56,30,42][l],[36,57,44,62][l]]
  return [50,50,shape,bend,58,43,51,54,72,50,[28,48,31,36][l],[67,52,36,43][l]]
 }
 // Each voice owns its phases, resonators and seeded random stream.
 function expandedSound(i,values,seed,sr){
+ if(i>=84)return undergroundSound(i,values,seed,sr)
  if(i>=72)return industrialSound(i,values,seed,sr)
  const [pitch,len,shape,bend,color,grain,motion,char]=values.map(x=>x/100)
  const [,layer,hz,seconds]=expansion[i-12]
@@ -398,6 +429,92 @@ function industrialSound(i,values,seed,sr){
   }
   lp+=cut*(x-lp)
   const env=layer===0?a**(.44+shape*1.5):Math.min(1,t/(.0006+shape**3*.4),(dur-t)/.034)
+  out[k]=lp*env;peak=Math.max(peak,Math.abs(out[k]))
+ }
+ for(let k=0;k<out.length;k++)out[k]*=.54/peak
+ return out
+}
+
+// A moving state-variable filter sweeps the harmonics of the bass oscillator.
+// The two integrator states persist across retriggers within a shot.
+function acidFilter(sr){
+ let a=0,b=0
+ return (x,hz,res)=>{
+  const g=Math.tan(Math.PI*Math.min(.4,hz/sr))
+  const band=(a+g*(x-b))/(1+g*(g+res)),low=b+g*band
+  a=2*band-a;b=2*low-b
+  return low+.33*band
+ }
+}
+function undergroundSound(i,values,seed,sr){
+ const [pitch,len,shape,bend,color,grain,motion,char]=values.map(v=>v/100)
+ const [,layer,hz,seconds]=expansion[i-12]
+ const dur=seconds*2**((len-.5)*3),out=new Float32Array(Math.ceil(sr*dur))
+ const root=hz*2**((pitch-.5)*4),step=tau/sr,rand=rng(seed)
+ const filter=acidFilter(sr),r=resonator(sr),s=resonator(sr)
+ const cut=1-Math.exp(-step*340*2**(color*5.5)),phase=rand()*tau
+ let p=0,q=0,lp=0,peak=.00001,z=0
+ for(let k=0;k<out.length;k++){
+  const t=k/sr,u=t/dur,a=sin(Math.PI*u),n=2*rand()-1
+  const w=sin(phase+t*(1+motion*6)),f=root*2**((bend-.5)*3*(u-.5)+.013*motion*w)
+  p+=step*f;q+=step*f*(1.006+char*.022)
+  let x=0
+  if(i<96){
+   let sweep=0,gain=1,slide=1
+   const pulse=u*(4+Math.round(5*motion)),v=pulse%1
+   switch(i){
+    case 84:sweep=.18+.13*w+.1*a;break
+    case 85:sweep=(1-u)**2*(.64+.23*w);break
+    case 86:sweep=Math.exp(-u*(5+motion*9))+.34*a**5;gain=(1-u)**2;break
+    case 87:sweep=Math.exp(-u*(6+motion*14));gain=Math.exp(-u*5);break
+    case 88:sweep=.65*Math.exp(-v*5);slide=1+.34*sin(Math.floor(pulse)*3.9);gain=(1-u)*(.4+sweep);break
+    case 89:sweep=(u*3%1)**(1+motion*4);gain=sin(Math.PI*(u*3%1));break
+    case 90:sweep=.14+.74*a**2;slide=1+u*u*(2+3*motion);gain=a;break
+    case 91:sweep=(pulse*(1+u)%1)**2;slide=.8+1.6*u;gain=a;break
+    case 92:sweep=.8*Math.exp(-u*7);slide=.48+1.5*Math.exp(-u*4);gain=(1-u)**2;break
+    case 93:sweep=.3+.45*u+.16*w;break
+    case 94:sweep=Math.exp(-v*10);gain=sweep*(.53+.47*sin(Math.floor(pulse)*2.1));break
+    case 95:sweep=.18+.65*(1-u*2%1)**3;gain=sin(Math.PI*(u*2%1))**.45;break
+   }
+   z+=step*f*slide
+   const src=2*(z/tau%1)-1+.27*sin(q)+grain*(i===93?n*2:.12*n)
+   x=Math.tanh(filter(src,f*(1.5+24*sweep),.56-.5*char)*(.75+grain*2.7))*gain
+   if(i===84||i===92)x+=.58*sin(z)*gain
+  }
+  else switch(i){
+   case 96:
+    x=(sin(p)+.68*sin(q)+grain*7*r(n,f*2,4))*(.71+.29*sin(t*(7+motion*9)+char*w));break
+   case 97:
+    x=Math.tanh(2*sin(p+grain*3*sin(q*1.52))+.38*sin(3*q))+.32*s(n,f*(6+char*13*u),10)*6;break
+   case 98:
+    x=r(n,f*(2+10*(1-u)),4)+s(n,f*(2+char*4),22)*.63+grain*.027*sin(q*2.7);break
+   case 99:
+    x=Math.tanh(sin(p+3*grain*sin(q*(1.4+char)))*3+grain*n*.33)*sin(tau*u)**2;break
+   case 100:
+    x=(r(n,f*(1+7*u),5+char*12)+grain*n*.09)*u**3*Math.min(1,(1-u)*30);break
+   case 101:
+    z+=step*f*(.67+1.6*a**3+.048*sin(t*(28+motion*24)))
+    x=(sin(z+grain*.47*sin(z*(2+char)))+.2*r(n,f*2,18))*a*a;break
+   case 102:
+    z+=step*f*(1+.87*Math.exp(-t*(30+motion*65)))
+    x=(sin(z)+.7*sin(z*(1.6+char))+.36*sin(3.77*z)+grain*n*Math.exp(-t*63))*Math.exp(-u*9);break
+   case 103:{
+    const v=u*3%1
+    z+=step*f*[1.8,1.31,1][Math.floor(u*3)]
+    x=(sin(z)+.55*sin(z*(2.3+char))+.26*sin(z*4.3)+grain*n*Math.exp(-v*60))*Math.exp(-v*6)*(1-u);break}
+   case 104:{
+    const v=(u*(4+Math.floor(motion*7)))%1
+    x=(sin(p+2*sin(q*(1.4+char)))+grain*n*3)*Math.exp(-v*9)*(1-u)**.44;break}
+   case 105:
+    z+=step*f*(1+3*Math.exp(-t*47))
+    x=sin(z+grain*sin(z*2.03))*Math.exp(-u*12)+r(n,f*(4+char*10*u),3)*6*a**.6;break
+   case 106:
+    x=Math.tanh(sin(p+grain*4*sin(q*1.5))*2+r(n,f*9,6)*4)*(1-char*.48+char*.48*w)*a;break
+   case 107:
+    x=(sin(p+sin(q*1.02)*grain*2)+.48*sin(q*(1.26+char)))*a**2*(.68+.32*w);break
+  }
+  lp+=cut*(x-lp)
+  const env=layer===0?a**(.46+shape*1.64):Math.min(1,t/(.0007+shape**3*.38),(dur-t)/.03)
   out[k]=lp*env;peak=Math.max(peak,Math.abs(out[k]))
  }
  for(let k=0;k<out.length;k++)out[k]*=.54/peak

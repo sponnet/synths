@@ -20,7 +20,7 @@ Open [Studio on localhost](http://127.0.0.1:8000/) and keep the server running. 
 
 For a first listen, select **Water** and press **Autoplay**. Turn **Density** down for more space between sounds. Try **New seed** for a different arrangement or **Freeze 8** to repeat the first eight bars.
 
-- **Sound bank** contains 84 one-shots across Core, Echoes, Ritual, Transmission, Cuts, Industrial, and Industrial II. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
+- **Sound bank** contains 108 one-shots across Core, Echoes, Ritual, Transmission, Cuts, Industrial, Industrial II, Caustic, and Undercroft. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
 - **One-shot** lets you adjust pitch, duration, envelope, bend, color, texture, motion, character, level, pan, echo, and space. Click the waveform to replay the sound. **Randomize** changes its synthesis controls. **Reset** restores the default voice.
 - **Layers** lets you enable Atmosphere, Organic, Particles, and Events independently. Click a sound name to include or exclude it and use the slider to set the layer volume.
 - **Autoplay** provides density, variation, filtering, stereo width, timing, ducking, movement, and reverb controls. Set **Transpose** in semitones. Use **+ Save** to store a named preset in this browser.
@@ -29,11 +29,13 @@ For a dark industrial backing, select **Steelworks** and press **Autoplay**. Try
 
 **Industrial II** adds 12 synthesized sounds. Select **Abandoned Factory** for sparse impacts, **Under Pressure** for pulsing bass and hydraulic swells, or **Scrapyard** for rattles and scraping metal. Press **Autoplay** to hear the layers together. Try **Texture** on Dredge for rougher grain, **Motion** on Debris for faster collisions, and **Character** on Howl for stronger feedback. [Listen to the individual WAVs](patterns/Industrial-II/).
 
+**Caustic** pairs resonant bass sweeps with short filter accents. Start with **Black Acid** or **Solvent** at 130 BPM. **Undercroft** pairs machinery and low drones with knocks, scrapes and warning calls. Try **Cold Chamber** or **Alarm Shift** at 148 BPM.
+
 Drag knobs vertically. Hold Shift for finer adjustment, double-click to reset, or use the arrow keys while a knob has focus. Escape stops the synth and your backing track.
 
 ### Backing tracks and export
 
-The [sound guide](Luisterkaart.md) lists all 72 expansion sounds by bank and key. Use **+ Track** to audition your own audio alongside the synth.
+The [sound guide](Luisterkaart.md) lists all 96 expansion sounds by bank and key. Use **+ Track** to audition your own audio alongside the synth.
 
 **WAV** exports the selected one-shot with its effects tail. **Export WAV** renders all layers or a selected layer for 8, 16, 32, or 64 bars. Your backing track stays out of the export.
 
@@ -43,7 +45,9 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 
 ### Sequencer
 
-Choose any of seven kits and 15 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM and seven Pulse patterns at 165 BPM.
+Choose any of 15 kits and 28 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 13 Live patterns at 130 or 148 BPM.
+
+In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting a pattern changes the internal tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
 
 | Action | Control |
 |---|---|

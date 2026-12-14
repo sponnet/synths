@@ -23,7 +23,7 @@ function preset(index=0){
  [[11],[6,1],[7,8],[10]]]
  const scene=scenes[index-7]
  if(scene)banks[index]=scene[1].map(ids=>ids.slice())
- return {seed:scene?.[4]??3980+index*139,bpm:160,freeze:false,root:0,
+ return {seed:scene?.[4]??3980+index*139,bpm:scene?.[5]??160,freeze:false,root:0,
  m:scene?[scene[2],43,scene[3],84,45,22,47,70]:[[39,41,57,78,40,22,47,78],[67,52,22,92,68,17,75,50],[30,25,78,65,56,28,24,85],[61,65,47,80,24,47,61,41],[75,78,30,95,21,30,84,53],[34,33,66,74,60,28,30,76],[40,56,38,86,67,13,39,44]][index],
  layers:banks[index].map((ids,i)=>({ids,on:!!ids.length,gain:[58,41,55,36][i]})),
  voices:names.map((_,i)=>i>=12?expandedVoice(i):[50,50,[9,15,12,25,65,28,10,9,6,56,8,65][i],
@@ -150,7 +150,7 @@ function rack(c,s,dest=c.destination){
   const src=c.createBufferSource(),pan=c.createStereoPanner()
   src.buffer=buf;pan.pan.value=clamp(a[9]/100)*2-1
   src.connect(gain(amp*a[8]/100)).connect(pan)
-  pan.connect([60,61,62,72,74,77,78,81].includes(id)?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
+  pan.connect([60,61,62,72,74,77,78,81,84,85,92,96,97,105,106].includes(id)?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
   src.start(t)
   return src
  }

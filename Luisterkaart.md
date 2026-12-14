@@ -4,6 +4,30 @@ Select a bank and press the listed key to play a sound. Press **Escape** to stop
 
 | Bank | Key | Pad | Sound |
 |---|---|---|---|
+| Caustic | A | Sump | Submerged bass with a slow vowel sweep |
+| Caustic | S | Corrode | Rasping filter closing over two offset saws |
+| Caustic | D | Reflux | Round resonant gulp with a sliding tail |
+| Caustic | F | Spit | Short acid squelch with a snapped cutoff |
+| Caustic | G | Gurgle | Uneven hollow bubbling in a deep tube |
+| Caustic | H | Etch | Three quick upward filter flicks |
+| Caustic | J | Slither | Legato bass sliding into a high whistle |
+| Caustic | K | Spiral | Accelerating resonant spiral |
+| Caustic | L | Drain | A plunging distorted bass stab |
+| Caustic | Z | Fumes | Airy fizz rising behind a moving drone |
+| Caustic | X | Pitting | Broken sequence of dry resonant ticks |
+| Caustic | C | Venom | Choked double growl with a sharp upper edge |
+| Undercroft | A | Cistern | A deep chamber pulsing under slow machinery |
+| Undercroft | S | Gantry | Sweeping steel over a distant grinding motor |
+| Undercroft | D | Downpour | Descending filtered static and a thin metallic note |
+| Undercroft | F | Lurch | Strained mechanical groan catching twice |
+| Undercroft | G | Swipe | Backwards scrape ending in a hard cutoff |
+| Undercroft | H | Signal | A sliding whistle with a bent release |
+| Undercroft | J | Knuckle | Hollow knock with a dark rim |
+| Undercroft | K | Shards | Three fragments of glass falling in sequence |
+| Undercroft | L | Spoke | Metallic flutter with a dry stop |
+| Undercroft | Z | Breach | Cavernous thud with an expanding noise tail |
+| Undercroft | X | Dynamo | Motor revving through ragged bands of noise |
+| Undercroft | C | Klaxon | Distant falling siren answered by a faint overtone |
 | Industrial II | A | Hull | A steel hull flexing in slow, uneven creaks |
 | Industrial II | S | Dredge | Heavy metal dragging over coarse concrete |
 | Industrial II | D | Vault | A deep steel door slam with a delayed latch |

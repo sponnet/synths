@@ -9,7 +9,15 @@ const kits=[
  ['Iron','Hollow · metallic',[53,80,40,52,32,30],.038,4.22,230,.055],
  ['Quarry','Low · booming',[41,56,83,48,13,82],.055,1.01,147,.115],
  ['Fracture','Raw · digital',[49,93,47,83,84,38],.041,2.74,195,.034],
- ['Pulse','Tight · 53 Hz',[80,82,61,83,9,24],.019,2.01,185,.083]
+ ['Pulse','Tight · 53 Hz',[80,82,61,83,9,24],.019,2.01,185,.083],
+ ['Bore','Round · tucked',[62,73,46,74,16,42],.027,1.98,172,.05],
+ ['Duct','Air · rimshot',[55,63,38,47,37,29],.035,3.39,225,.09],
+ ['Oxide','Clack · grit',[64,88,31,67,48,31],.021,4.27,193,.045],
+ ['Silo','Sub · rolling',[51,68,79,72,17,75],.041,1.005,155,.076],
+ ['Flint','Snap · dry',[75,89,27,42,19,15],.018,2.77,250,.032],
+ ['Slag','Roar · crushed',[48,84,66,92,59,65],.033,1.51,155,.048],
+ ['Hinge','Rebound · steel',[59,77,44,55,33,45],.023,3.14,203,.065],
+ ['Corecut','Punch · gated',[63,87,55,85,18,42],.022,1.99,186,.062]
 ]
 // Hex digits mark sixteenth notes within one bar. Each phrase spans eight bars.
 const phrases=[
@@ -29,7 +37,45 @@ const phrases=[
  ['Pulse 05 · Echo','048c 048c 048c 0478ac 048c 048c 04 78ac'],
  ['Pulse 06 · Rush','048c 048c 048c 0478ac 048c 048c 048c 8ac']
 ]
+// Each new groove has six lanes. Short lane cycles repeat across the eight bars.
+// Within each bar, slashes separate normal, ghost and accented steps.
+const liveGrooves=[
+ ['Undertow',130,7,
+  '048c//0 048c 048c//8 048c 048c//0 048c 048c//8 048',
+  '26ae 26ae 26ae 26a 26ae 26ae 26ae 26',
+  'c 4c c 4c c 4c c 4',
+  '26ae/19 26ae/5d 26ae/19 26ae/5df 26ae/19 26ae/5d 26ae/19 26a',
+  '- /b - /7 - /b - 9',
+  '3b/7 3b 3b/7 367b 3b/7 3b 3b/7 67a'],
+ ['Airlock', 130, 8, '048c 048c 048c 048 048c 048c 048c 04', '26ae 26ae 26ae 26 26ae 26ae 26ae 2', '4c 4c 4c 4 4c 4c 4c 4', '26ae 26ae/b 26ae 26 26ae 26ae/b 26ae 26', '- /a - 8', '- 7b - 6ab'],
+ ['Glass teeth', 130, 9, '048c//0 048c 048c 048c/7 048c 048c 048c 04/67', '2a 26ae', '4c 4c/b', '26ae/139b 26ae/5df', '3b /7 3b 37', '- /6 - 79b'],
+ ['Floodgate', 130, 10, '0 - - 8ac 048c 048c 048c 048c//0', '2 - - a 26ae 26ae 26ae 26ae', '- - 8 8ac 4c 4c 4c 4c', '- - /ae 26ae 26ae 26ae 26ae 26ae', '0 - 8 -', '- 3a - 67'],
+ ['Cutback', 130, 11, '048c 048c 048c 04 8c 048c 048c 0', '26ae 26ae 26ae 2 ae 26ae 26ae -', '4c 4c 4c 4 c 4c 4c -', '26ae 26ae 26ae 26 ae 26ae 26ae -', '- 9 - /a', '3 3b 3 6'],
+ ['First breach', 148, 10, '- - 8 - 048c//0 048c 048c 048c', '- - - - 26ae 26ae 26ae 26ae', '- 8 - 468a - - - -', '- - - /f - - - /ae', '0 - - /f', '- 8 - 468a - - - 6/7'],
+ ['Stagger', 148, 13, '048c//0 048c 048c 048c/67 048c 048c 048c 04/6', '26ae 26ae 26ae 2ae 26ae 26ae 26ae 2', '- - - /b', '- /ae - /2a', '- /6 - -', '- - 6 /7'],
+ ['Drop hammer', 148, 12, '048c/12 048c 048c 048c/67 048c 048c 048c 0', '26ae 26ae 26ae 2ae 26ae 26ae 26ae -', '- - - /e - - - 8', '/ae 26ae /ae 26ae /ae 26ae 26ae -', '0 - - -', '- 6 - 7'],
+ ['Relay', 148, 14, '048c//0 048c 048c 048c/67 048c 048c 048c 048/ac', '26ae 26ae 26ae 2ae', '- /c - 4', '26ae/37bf 26ae/159d', '/6 3a - 3', '- /7 - 67'],
+ ['Serration', 148, 9, '048c 048c/67 048c 048c 048c 048c/67 048c 04', '26ae 2ae 26ae 26ae 26ae 2ae 26ae 26', '8 8 8 8 8 8 8 -', '26ae/137b 26ae/1579 26ae/13bf 26ae/579b', '0 /6b - /7', '- 7 3b 6'],
+ ['Strobe', 148, 11, '048c 048c 048c 048c 048c 048c 048c 048', '26ae 26ae 26ae 26a', '8 8 8 8 8 8 8 8/ab', '26ae/37bf 26ae/37bf 26ae/1379bd 26ae/37bf', '/3b 6 /7 -', '- 67 - /a'],
+ ['Undertone', 148, 8, '048c 048c 048c 048 048c 048c 04 -', '26ae 26ae 26ae 26 26ae 26ae 2 -', '8 8 8 8 8 8 8 8', '26ae/37bf 26ae/37bf 26ae/37bf 26a 26ae/37bf 26ae/37bf 26ae 9abce', '3 6 - 7', '/7 - - /6'],
+ ['Re-entry', 148, 7, '- - - 0 048c//0 048c 048c 048c/67', '- - - - 26ae 26ae 26ae 26ae', '8 - 8 - 8 8 8 8', '9abce 267 9abc 9abce 26ae 26ae/7bf 26ae 26ae/7bf', '0 - 8 - 0 - 3 -', '- 4 - 8 - b - 67']
+]
+for(const [title,tempo,kit,kicks] of liveGrooves)phrases.push([title,kicks,tempo,kit])
+const liveStart=phrases.length-liveGrooves.length
+function liveSequence([,,, ...lanes]){
+ return lanes.map(lane=>{
+  const cycle=lane.split(' '),row=Array(128).fill(0)
+  for(let b=0;b<8;b++){
+   const [normal,ghost='',accent='']=cycle[b%cycle.length].split('/')
+   for(const [steps,level] of [[normal,2],[ghost,1],[accent,3]]){
+    for(const ch of steps)if(ch!=='-')row[b*16+parseInt(ch,16)]=level
+   }
+  }
+  return row
+ })
+}
 function sequence(index){
+ if(index>=liveStart)return liveSequence(liveGrooves[index-liveStart])
  const rows=tracks.map(()=>Array(128).fill(0))
  const put=(r,b,word,v=2)=>{for(const ch of word)if(ch!=='-')rows[r][16*b+parseInt(ch,16)]=v}
  const kick=phrases[index][1].split(' ')
@@ -116,6 +162,22 @@ function drum(kit,params,track){
     const click=(mid*2+sin(7*p)*.5)*punch*exp(-t*195)
     const dirt=(mid-low)*(.1+grain)*exp(-t*20)
     const harmonic=kit===2?.23*sin(3*p):kit===3?.24*sin(5.41*p)*exp(-t*20):kit===5?.18*sin(q*.5):0
+    if(kit>=7){
+     const hit=exp(-t*100),ring=sin(q)*exp(-t*25)
+     let voice=body,air=click*.38+dirt*.35
+     switch(kit){
+      case 7:voice=.85*body+.21*sin(q+.7*sin(p))*exp(-t*13);break
+      case 8:air+=.6*(n-mid)*hit+.23*ring;voice*=1-.28*exp(-t*43);break
+      case 9:air+=.42*ring+.38*sin(11*p)*hit;voice=Math.tanh(1.7*body);break
+      case 10:voice=.64*sin(p)+.42*sin(q+sin(p*.5)*.23)+.14*sin(2*p);break
+      case 11:air+=.28*(n-low)*exp(-t*210);voice+=.3*sin(2*p)*exp(-t*22);break
+      case 12:voice=Math.tanh((1.7+grain*3)*(body+.32*sin(q)+.3*low));break
+      case 13:voice+=.3*sin(q+1.6*sin(p))*exp(-t*14);air+=.28*sin(7*p)*exp(-Math.abs(t-.034)*118);break
+      case 14:voice=Math.tanh(1.46*(body+.21*sin(p*2)))*(1-u**6);break
+     }
+     x=(voice*.86*exp(-u*(2.9-2.45*bodyLevel))+air)*(1-u**(kit===14?12:4))
+     break
+    }
     const env=kit===6?(1-.23*u)*(1-u**9):exp(-u*(3.25-2.8*bodyLevel))*(1-u**3)
     x=(body+.11*bodyLevel*sin(p*2)+harmonic)*env*.88+click*.45+dirt*.45
     break}
@@ -141,6 +203,16 @@ function drum(kit,params,track){
    case 5:
     p+=step*base*(2.85+3*exp(-t*36))
     x=((sin(p+grain*sin(2.51*p))+.4*mid)*exp(-u*6))*.47
+  }
+  if(kit>=7){
+   if(track===2&&kit===8)x+=.23*sin(2.92*p)*exp(-t*56)
+   if(track===2&&kit===11)x+=.22*(n-mid)*(exp(-Math.abs(t-.012)*220)+exp(-Math.abs(t-.024)*190))
+   if(track===1&&kit===10)x*=1.24*(1-exp(-t*36))
+   if(track===3&&kit===9)x+=.09*sin(1.38*p+sin(p)*2)*exp(-u*6)
+   if(track===4&&kit===13)x+=.2*sin(1.52*p)*exp(-Math.abs(t-.047)*49)
+   if(track===5&&kit===7)x+=.13*sin(1.5*p+sin(p*3)*exp(-u*9))*exp(-u*7)
+   if(kit===12&&track>0)x=.76*Math.tanh(x*1.95)
+   if(kit===14&&track>0)x*=1-u**2
   }
   last+=(x-last)*(track===0?.19+.4*punch:track===1?.06:.93)
   dc+=.002*(last-dc)
