@@ -49,9 +49,22 @@ const expansion=[
  ['Vocoder',0,133,4.2,38,53,.71,'Floating robotic voice with abrupt vowel changes'],
  ['Brake',3,128,1.46,9,40,.75,'Slowing growl with a grainy tail'],
  ['Wash',0,450,2.42,19,34,.81,'Wide wash of noise with a descending resonance'],
- ['Clicks',2,434,.93,6,35,.77,'Digital mouth clicks that slow down and fade']
+ ['Clicks',2,434,.93,6,35,.77,'Digital mouth clicks that slow down and fade'],
+
+ ['Abyss',0,48,8,33,46,0.86,'Deep beating drone with a slow downward drift'],
+ ['Furnace',0,62,6,40,58,0.81,'Low growl rising through a wash of air'],
+ ['Tunnel',0,86,5,45,41,0.79,'Hollow rotating rumble with uneven pulses'],
+ ['Grind',1,102,2.4,22,32,0.65,'Coarse sliding rasp with a moving resonance'],
+ ['Skid',1,963,0.75,24,63,0.38,'Steel squeal bending up then catching'],
+ ['Rail',1,247,1.8,29,53,0.64,'Rough metal drag with intermittent chatter'],
+ ['Plate',2,194,2.2,5,49,0.74,'Heavy steel plate struck off centre'],
+ ['Buckle',2,377,0.85,6,44,0.74,'Two hollow knocks with a loose metallic rebound'],
+ ['Chain',2,885,1.05,4,49,0.66,'Loose links tumbling into a tight clatter'],
+ ['Ratchet',2,812,0.57,4,55,0.59,'Dry mechanical ticks with a short spring ring'],
+ ['Sparks',3,1260,1.52,5,50,0.44,'Bright steel ping with a thin beating tail'],
+ ['Press',3,115,2.65,7,37,0.79,'Piston slam followed by a hissing pressure release']
 ]
-const sections=['Core','Echoes','Ritual','Transmission','Cuts']
+const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial']
 const scenes=[
  ['Opening',[[12,15,16],[14,1],[13,0],[17]],36,64],
  ['Fracture',[[16],[18,22],[19,20,21,24],[23]],54,43],
@@ -61,10 +74,13 @@ const scenes=[
  ['Elastic',[[38],[42,29],[41,8],[40,33]],52,48],
  ['Signals',[[43,44],[37],[45],[46]],42,56],
  ['Shortwave',[[43],[28,42],[41,21,13],[47]],54,39],
- ['Aftershock',[[56,58],[55,49],[51,53,59,50],[48,52,54,57]],46,52]
+ ['Aftershock',[[56,58],[55,49],[51,53,59,50],[48,52,54,57]],46,52],
+ ['Steelworks',[[60,62],[63,65],[69,67],[70]],44,46,9352],
+ ['Deep Shaft',[[60,61],[65],[66,68],[71]],31,69,6154]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
+ if(i>=60)return [50,50,shape,bend,l===2?81:54,49,49,54,[78,72,72,61,40,62,70,69,69,64,44,68][i-60],50,[12,56,30,42][l],[36,57,44,62][l]]
  return [50,50,shape,bend,58,43,51,54,72,50,[28,48,31,36][l],[67,52,36,43][l]]
 }
 // Each voice owns its phases, resonators and seeded random stream.
@@ -84,6 +100,48 @@ function expandedSound(i,values,seed,sr){
   const saw=2*cycle(p/tau)-1,tail=Math.exp(-u*(8-5*shape))
   let x=0
   switch(i){
+   // The sub voices share a slow beating fundamental, with separate upper textures.
+   case 60:{
+    const bed=sin(p)+.69*sin(q)+.37*sin(2*p+grain*w)+.24*sin(3*q)
+    x=Math.tanh(bed*(.8+grain*1.6)+r(n,f*2,3)*5)*(.78+.18*w);break}
+   case 61:{
+    const growl=sin(p+(.4+grain*3)*sin(q*2.013)*a)+.6*sin(q)
+    x=Math.tanh(growl*1.6+s(saw,f*(2+char*10*u),5)*4)+grain*5*r(n,f*4,2);break}
+   case 62:{
+    const flutter=.66+.34*sin(t*(7+motion*21)+1.2*w)
+    x=(sin(p)+.4*sin(q*1.51)+r(n,f*(1.9+char),7)*12+grain*s(n,7*f,3)*9)*flutter;break}
+   case 63:{
+    const sweep=2+char*5+4*a+1.6*w
+    const rasp=saw+grain*(.37*n+.73*sin(p*2.43))
+    x=Math.tanh(5*r(rasp,f*sweep,6)+4*s(rasp,f*(14-7*u),9)+.23*sin(p))*(.6+.4*w)*(1-u)**.56;break}
+   case 64:{
+    z+=step*f*(.83+.46*a+.035*sin(71*t)*motion+.006*grain*n)
+    x=(sin(z+grain*sin(z*2.7))+.58*sin(z*(1.012+.03*char))+.65*r(n,f*2,35))*a**2;break}
+   case 65:{
+    const friction=(.52+.48*sin(33*t+motion*7*w))**3
+    x=(r(n,f*1.4,11)+s(n,f*(3+char*4),30)+h(n,f*(8+2*w),18)+.05*grain*n)*(.26+friction)*a;break}
+   case 66:{
+    const ring=Math.exp(-u*(4-shape*2))
+    x=ring*(sin(p)+.62*sin(p*1.014)+tail*(.84*sin(p*(2.25+char))+.55*sin(p*4.137)+.41*sin(q*6.31)))+grain*n*Math.exp(-t*95);break}
+   case 67:case 68:case 69:{
+    // Each contact excites a new set of detuned modes. Shorter gaps accelerate the chain.
+    if(t>=until){
+     age=0;z=0;hold=.58+.42*rand();ratio=1+(rand()-.5)*(i===69?.016:.21)*char
+     until=t+dur*(i===67?(t===0?.14+.08*motion:1):i===68?(.04+.14*(1-u))*(.55+rand())/(.6+motion):.09/(.6+motion))
+    }
+    z+=step*f*ratio
+    const decay=Math.exp(-age*(i===67?17:i===68?38:154)/(.6+shape))
+    const strike=grain*n*Math.exp(-age*295)*4
+    const ring=.38*sin(z)+sin(2.73*z)+.61*sin(z*4.12)+.4*sin(z*5.61)
+    x=hold*(strike+decay*ring+grain*3*s(n*decay,f*3,12))*(1-u)**.65
+    age+=1/sr;break}
+   case 70:
+    x=(sin(p)+.62*sin(q)+.44*sin(p*(1.9+char))*tail+.25*sin(p*3.47)*tail)*tail+grain*n*Math.exp(-160*t);break
+   case 71:{
+    const hiss=Math.max(0,u-.047)*14
+    z+=step*f*(.65+2.6*Math.exp(-t*32))
+    x=Math.tanh(2*sin(z)+sin(2.61*z)*tail)*Math.exp(-u*12)
+      +grain*(n*.32+4*r(n,f*(5+char*17)*(1-.68*u),4))*hiss*Math.exp(1-hiss*.78);break}
    case 12:{
     const scrape=.2+.8*Math.abs(sin(t*(8+motion*14)+sin(t*3)))**4
     x=(r(n,f*(2+char*3),18)+s(n,f*(5+u),32)+grain*n*.08)*scrape;break}

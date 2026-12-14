@@ -20,16 +20,18 @@ Open [Studio on localhost](http://127.0.0.1:8000/) and keep the server running. 
 
 For a first listen, select **Water** and press **Autoplay**. Turn **Density** down for more space between sounds. Try **New seed** for a different arrangement or **Freeze 8** to repeat the first eight bars.
 
-- **Sound bank** contains 60 one-shots across Core, Echoes, Ritual, Transmission, and Cuts. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
+- **Sound bank** contains 72 one-shots across Core, Echoes, Ritual, Transmission, Cuts, and Industrial. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
 - **One-shot** lets you adjust pitch, duration, envelope, bend, color, texture, motion, character, level, pan, echo, and space. Click the waveform to replay the sound. **Randomize** changes its synthesis controls. **Reset** restores the default voice.
 - **Layers** lets you enable Atmosphere, Organic, Particles, and Events independently. Click a sound name to include or exclude it and use the slider to set the layer volume.
 - **Autoplay** provides density, variation, filtering, stereo width, timing, ducking, movement, and reverb controls. Set **Transpose** in semitones. Use **+ Save** to store a named preset in this browser.
+
+For a dark industrial backing, select **Steelworks** and press **Autoplay**. Try **Deep Shaft** for a sparser rumble. In **Industrial**, use A/S/D for low beds, F/G/H for friction, J/K/L/Z for strikes and rattles, and X/C for a ringing ping and a pneumatic slam. The dry rumble pads use a 32 Hz high-pass filter. Echo and reverb retain the 115 Hz cutoff.
 
 Drag knobs vertically. Hold Shift for finer adjustment, double-click to reset, or use the arrow keys while a knob has focus. Escape stops the synth and your backing track.
 
 ### Backing tracks and export
 
-The [sound guide](Luisterkaart.md) lists all 48 expansion sounds by bank and key. Use **+ Track** to audition your own audio alongside the synth.
+The [sound guide](Luisterkaart.md) lists all 60 expansion sounds by bank and key. Use **+ Track** to audition your own audio alongside the synth.
 
 **WAV** exports the selected one-shot with its effects tail. **Export WAV** renders all layers or a selected layer for 8, 16, 32, or 64 bars. Your backing track stays out of the export.
 

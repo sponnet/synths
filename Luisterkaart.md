@@ -4,6 +4,18 @@ Select a bank and press the listed key to play a sound. Press **Escape** to stop
 
 | Bank | Key | Pad | Sound |
 |---|---|---|---|
+| Industrial | A | Abyss | Deep beating drone with a slow downward drift |
+| Industrial | S | Furnace | Low growl rising through a wash of air |
+| Industrial | D | Tunnel | Hollow rotating rumble with uneven pulses |
+| Industrial | F | Grind | Coarse sliding rasp with a moving resonance |
+| Industrial | G | Skid | Steel squeal bending up then catching |
+| Industrial | H | Rail | Rough metal drag with intermittent chatter |
+| Industrial | J | Plate | Heavy steel plate struck off centre |
+| Industrial | K | Buckle | Two hollow knocks with a loose metallic rebound |
+| Industrial | L | Chain | Loose links tumbling into a tight clatter |
+| Industrial | Z | Ratchet | Dry mechanical ticks with a short spring ring |
+| Industrial | X | Sparks | Bright steel ping with a thin beating tail |
+| Industrial | C | Press | Piston slam followed by a hissing pressure release |
 | Cuts | A | Shout | Chopped shout with three short vowels |
 | Cuts | S | Squeak | Brief squeal of metal rubbing against metal |
 | Cuts | D | Gong | Deep strike with shimmering overtones |
