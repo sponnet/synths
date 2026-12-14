@@ -69,7 +69,8 @@ const liveGrooves=[
  ['Hollow climb', 155, 16, '- - - - 0 08 048c 048c/ab', '- - - - - 2a 26ae 26ae', '0 - 8 - 0 - 8 8/cd', '- - - /ae 26ae 26ae 26ae/7b 26ae/37bf', '0 - - 8', '- /ae 369c 369c/ef 0369c 0369c/f 0369c 01234567/9b'],
  ['Rivet run', 155, 15, '048c 048c/67 048c 048bc 048c 048c/ab 048c 0468', '26ae 2ae 26ae 26e', '8 8 /8 8/f', '26ae/37bf 26ae/37 26ae/137bf 26ae/7b', '0 - 3b -', '/3b 6 /3b 67b'],
  ['Call break', 155, 17, '048c 048c/ab 048c 04 048c 048c/67 048c 08', '26ae 26ae 26ae 2', '8 8 8 -', '26ae/7b 26ae/37b 26ae 26/37', '- 6b - 3', '3b - 67 - 3b - 67 9ad'],
- ['Sinkhole', 155, 16, '0 - 0/123 - 08 048c 048c 048c/def', '2 - 2 - 2a 26ae 26ae 26a', '- 8 - - - 8 - 8', '- a - 7 2a 26ae 26ae/7b 26ae', '0 - - - 0 - 3 -', '- - 7b - 3 6b 3b 67']
+ ['Sinkhole', 155, 16, '0 - 0/123 - 08 048c 048c 048c/def', '2 - 2 - 2a 26ae 26ae 26a', '- 8 - - - 8 - 8', '- a - 7 2a 26ae 26ae/7b 26ae', '0 - - - 0 - 3 -', '- - 7b - 3 6b 3b 67'],
+ ['Brass void', 155, 17, '048c 048c/67 048c 048 - 0 - 0/def', '26ae 26ae 26ae 26 - - - -', '8 8 8 8c - - - -', '26ae/37b 26ae 26ae/37b 26 - - - /ef', '2a 2a 2a 2 - - - -', '/3b 6b /3b 6 - - - 9b']
 ]
 for(const [title,tempo,kit,kicks] of liveGrooves)phrases.push([title,kicks,tempo,kit])
 const liveStart=phrases.length-liveGrooves.length

@@ -39,6 +39,8 @@ For a dark industrial backing, select **Steelworks** and press **Autoplay**. Try
 
 Select a pad and choose an effect. **Mental cut** chops the attack into triplets. Change the rate to 1/32 and raise Warp for more pitch scatter. **Hollow wire** feeds a short resonator into a longer feedback loop. Try it on Marbles. **Tunnel bend** darkens a sustained tone. Sweep below 50 closes the filter, above 50 opens it. Drive adds grit before the filter.
 
+In **Brass Fragments**, **Backspin** reverses alternate slices. **Brass steps** repeats the cut at the root, a fifth up, a fourth down and an octave up. Select **Scatter** to return to randomized pitch.
+
 Use the wet mix to retain the original attack. **Vary** changes the settings for this pad. Compare with the power button, or use **Clear FX** to remove the insert. Changes apply on the next trigger, before Echo and Space. Saved presets retain the settings and WAV renders include the processing.
 
 Drag knobs vertically. Hold Shift for finer adjustment, double-click to reset, or use the arrow keys while a knob has focus. Escape stops the synth and your backing track.
@@ -55,7 +57,7 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 
 ### Sequencer
 
-Choose any of 18 kits and 36 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 21 Live patterns at 130, 148, 155 BPM.
+Choose any of 18 kits and 37 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 22 Live patterns at 130, 148, 155 BPM.
 
 In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting a pattern changes the internal tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
 

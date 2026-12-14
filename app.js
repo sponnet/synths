@@ -113,6 +113,8 @@ function insertEditor(){
   if(e.target.selectedIndex===0)return
   s.twists[id]=twistPatch(patchNames[e.target.selectedIndex-1]);editor();hit()
  }
+ $('fxMode').value=patch.mode??'Scatter'
+ $('fxMode').onchange=e=>{patch.mode=e.target.value;power(true)}
  $('fxRate').value=patch.rate
  $('fxRate').onchange=e=>{patch.rate=+e.target.value;power(true)}
  $('fxFilter').value=patch.type

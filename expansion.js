@@ -165,7 +165,8 @@ const scenes=[
  ['Choir Collapse',[[122],[125],[114],[130]],29,53,4056,155,{'122':'Tunnel bend','114':'Hollow wire','130':'Mental cut'}],
  ['Bird Circuit',[[110],[111,112],[115],[117]],42,38,3420,155,{'112':'Broken relay','115':'Tape dive','117':'Bare steel'}],
  ['Call and Response',[[132],[135,136],[138],[142]],41,38,4794,155,{'132':'Bare steel','142':'Tape dive'}],
- ['Empty Roost',[[134],[137],[140],[141,143]],24,57,3282,155,{'134':'Tunnel bend','140':'Broken relay'}]
+ ['Empty Roost',[[134],[137],[140],[141,143]],24,57,3282,155,{'134':'Tunnel bend','140':'Broken relay'}],
+ ['Brass Fragments',[[109],[136],[139],[117,142]],31,44,4422,155,{'109':'Backspin','117':'Brass steps','142':'Hollow wire'}]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]

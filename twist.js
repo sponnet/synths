@@ -9,15 +9,18 @@ const twistPatches={
  'Tape dive':[31,45,68,11,45,76],
  'Hollow wire':[29,12,39,68,83,32],
  'Broken relay':[68,86,62,81,62,70],
- 'Tunnel bend':[47,0,39,32,74,89]
+ 'Tunnel bend':[47,0,39,32,74,89],
+ 'Backspin':[48,89,60,25,48,33],
+ 'Brass steps':[57,92,55,67,41,70]
 }
 function twistPatch(name='Bare steel'){
- const [rate,type,mix]={
+ const [rate,type,mix,mode='Scatter']={
   'Bare steel':[2,'Low-pass',65],'Mental cut':[3,'Band-pass',88],
   'Tape dive':[1,'Low-pass',78],'Hollow wire':[4,'High-pass',69],
-  'Broken relay':[5,'Band-pass',79],'Tunnel bend':[2,'Low-pass',75]
+  'Broken relay':[5,'Band-pass',79],'Tunnel bend':[2,'Low-pass',75],
+  'Backspin':[2,'Low-pass',84,'Reverse'],'Brass steps':[1,'Band-pass',85,'Steps']
  }[name]
- return {name,rate,type,mix,enabled:true,values:twistPatches[name].slice()}
+ return {name,rate,type,mix,mode,enabled:true,values:twistPatches[name].slice()}
 }
 function twistTail(patch,bpm){
  if(!patch?.enabled||!patch.mix)return 0
@@ -48,8 +51,10 @@ function twistShot(input,patch,bpm,sr,seed){
    const sub=Math.floor(k/size),offset=k%size
    if(!offset){
     if(sub%4===0)slice=Math.min(k,Math.max(0,input.length-size*2))
-    read=slice
-    ratio=sub%4===0?1:2**(warp*(random()-.5)*1.6)
+    const reverse=patch.mode==='Reverse'&&sub%2===1
+    ratio=patch.mode==='Steps'?2**([0,7,-5,12][sub%4]/12):sub%4===0?1:2**(warp*(random()-.5)*1.6)
+    read=reverse?Math.min(input.length-1,slice+(size-1)*ratio):slice
+    if(reverse)ratio=-ratio
    }
    const j=Math.floor(read),samp=(input[j]||0)*(1-read+j)+(input[j+1]||0)*(read-j)
    const env=Math.min(1,offset/fade,(size-offset)/fade)*Math.max(0,1-Math.max(0,k-input.length)/(4*size))
