@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304.5 81.5" width="609" height="163" role="img" aria-label="FAULT">
+  <defs>
+    <g id="letters" fill="#f4f3ec" fill-rule="evenodd">
+      <path d="M0 0H54V15H18V30H48V45H18V72H0Z"/>
+      <path d="M47 72L74 0H96L123 72H103L98 57H71L66 72ZM76 42H93L84.5 16Z"/>
+      <path d="M124 0H142V42Q142 57 156 57T170 42V0H188V43C188 63 176 73 156 73S124 63 124 43Z"/>
+      <path d="M200 0H218V56H250V72H200Z"/>
+      <path d="M246 0H308V16H286V72H268V16H246Z"/>
+    </g>
+    <clipPath id="upper"><path d="M0 0H152L116 30L123 28L68 78H0Z"/></clipPath>
+    <clipPath id="lower"><path d="M159 0H310V78H74L130 26L123 28Z"/></clipPath>
+  </defs>
+  <use href="#letters" clip-path="url(#upper)"/>
+  <use href="#letters" clip-path="url(#lower)" transform="translate(-3.5 8.5)"/>
+</svg>

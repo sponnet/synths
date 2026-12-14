@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRATA • FX synth</title>
+<link rel="stylesheet" href="style.css">
+<header>
+ <a href="index.html" style="color:#80dec1;text-decoration:none;font-size:13px">← Studio</a>
+ <div class="brand"><svg width="40" height="34" viewBox="0 0 40 34"><path d="M1 27L16 4h7L8 27zm12 0L28 4h7L20 27zm12 0 8-12 7 12z"/></svg>STRATA</div>
+ <select id="bank" aria-label="Preset"></select><button id="save">+ Save</button>
+ <div class="spacer"></div><label>BPM <input id="tempo" type="number" min="50" max="240" value="160"></label>
+ <button id="play">▶ Autoplay</button><button id="stop" title="Stop all synth sounds">■</button>
+</header>
+<main>
+<section class="instrument">
+ <article class="deck">
+ <div class="line"><h2>01 &nbsp; Sound bank</h2><small>Click a pad or use your keyboard</small></div>
+ <nav id="sections" aria-label="Sound banks"></nav><div id="pads"></div>
+ </article>
+ <article>
+ <div class="line"><h2>02 &nbsp; One-shot</h2><span class="spacer"></span><button id="reset">Reset</button><button id="mutate">⤨ Randomize</button><button id="shot">↓ WAV</button></div>
+ <button id="scope" title="Play one-shot"><canvas id="wave"></canvas><strong id="name"></strong><small id="duration"></small></button>
+ <div class="line info"><small id="description"></small></div><div id="knobs"></div>
+ </article>
+</section>
+<section>
+ <article>
+ <div class="line"><h2>03 &nbsp; Layers</h2><small id="bar">STANDBY</small></div>
+ <div id="layers"></div>
+ </article>
+ <article>
+ <div class="line"><h2>04 &nbsp; Autoplay</h2><button id="freeze" title="Repeat the first eight bars">↻ Freeze 8</button></div>
+ <div id="macros"></div>
+ <div class="line seed"><button id="shuffle">New seed</button><input id="seed" aria-label="Seed" type="number" min="1" max="999999"><span class="spacer"></span><label>Transpose <select id="root"></select></label></div>
+ </article>
+</section>
+</main>
+<footer>
+ <div class="backing"><button id="load">+ Track</button><input hidden type="file" id="file" accept="audio/*"><div><small id="filename">Load a backing track</small><audio id="audio" controls preload="metadata"></audio></div></div>
+ <div class="spacer"></div><select id="stem" aria-label="Export layer"><option value="-1">All layers</option></select>
+ <select id="bars" aria-label="Export length"><option>8 bars</option><option>16 bars</option><option>32 bars</option><option>64 bars</option></select>
+ <button id="render">↓ Export WAV</button>
+</footer>
+<div id="hint">Drag a knob up or down to adjust it. Double-click to reset. Exports exclude your backing track.</div>
+<script src="expansion.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</html>

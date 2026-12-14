@@ -1,0 +1,96 @@
+# Studio
+
+[Open the instrument gallery](index.html) to choose between [STRATA](strata.html), a generative effects synth, and [FAULT](fault.html), a drum synth with an eight-bar sequencer.
+
+**English is the working language for this project.** Use English for project conversations, interface text, accessibility labels, documentation, and new code comments. Preserve user-defined preset names, filenames, and MIDI device names.
+
+## Getting started
+
+Open `index.html` in a browser. The instruments run locally without a build step or package installation. Keep the HTML, JavaScript, CSS, and SVG files together. Start with a low monitoring level, then click a pad or press **Start** to enable audio.
+
+For a local web address, run this command from the project directory if Python 3 is available.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [Studio on localhost](http://127.0.0.1:8000/) and keep the server running. Press Ctrl+C in the terminal to stop it. Use the same browser profile and address each time to keep access to locally saved settings. Opening a file directly and using localhost can give you separate storage.
+
+## STRATA
+
+For a first listen, select **Water** and press **Autoplay**. Turn **Density** down for more space between sounds. Try **New seed** for a different arrangement or **Freeze 8** to repeat the first eight bars.
+
+- **Sound bank** contains 60 one-shots across Core, Echoes, Ritual, Transmission, and Cuts. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
+- **One-shot** lets you adjust pitch, duration, envelope, bend, color, texture, motion, character, level, pan, echo, and space. Click the waveform to replay the sound. **Randomize** changes its synthesis controls. **Reset** restores the default voice.
+- **Layers** lets you enable Atmosphere, Organic, Particles, and Events independently. Click a sound name to include or exclude it and use the slider to set the layer volume.
+- **Autoplay** provides density, variation, filtering, stereo width, timing, ducking, movement, and reverb controls. Set **Transpose** in semitones. Use **+ Save** to store a named preset in this browser.
+
+Drag knobs vertically. Hold Shift for finer adjustment, double-click to reset, or use the arrow keys while a knob has focus. Escape stops the synth and your backing track.
+
+### Backing tracks and export
+
+The [sound guide](Luisterkaart.md) lists all 48 expansion sounds by bank and key. Use **+ Track** to audition your own audio alongside the synth.
+
+**WAV** exports the selected one-shot with its effects tail. **Export WAV** renders all layers or a selected layer for 8, 16, 32, or 64 bars. Your backing track stays out of the export.
+
+## FAULT
+
+Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full mix. Open **PQ-4 · Four-band EQ** and try Hollow, Bark, or Bite while the loop plays.
+
+### Sequencer
+
+Choose any of seven kits and 15 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM and seven Pulse patterns at 165 BPM.
+
+| Action | Control |
+|---|---|
+| Play or pause | Space |
+| Stop and return to bar one | Square stop button |
+| Edit a bar | Click its thumbnail or press 1–8 |
+| Keep the playing bar visible | Follow |
+| Toggle a regular hit | Click a step |
+| Toggle an accent | Shift-click |
+| Toggle a soft hit | Right-click |
+| Audition or mute a track | Track name or M |
+| Edit a phrase | Copy, Paste, Clear bar, Undo, or Reset pattern |
+
+FAULT saves pattern edits, kit settings, mutes, tempo, and mixer settings locally.
+
+### Parallel mixer
+
+The 24 send knobs control how much of each track enters each channel before processing. Drag up or down to adjust a send. Double-click to restore its default. Home and End select the minimum and maximum on a focused knob.
+
+| Channel | Default input | Processing |
+|---|---|---|
+| Dry | All six tracks at 100% | Unprocessed drums |
+| Body | Kick only | Low-frequency saturation |
+| PQ-4 | Kick only | Four-band parametric EQ between two drive stages |
+| Rasp | Kick only | Hard clipping with a bright, filtered edge |
+
+Use the channel buttons to switch paths independently. The PQ-4 channel approximates the pedal sound. **Mid Hz** sweeps the middle band and the expandable panel provides the remaining EQ controls.
+
+The summed mix passes through tempo-synced delay, reverb, output gain, compression, and a final soft limiter. The compressor defaults to a −12 dB threshold, 4:1 ratio, 5 ms attack, and 110 ms release. **GR** shows gain reduction. The stereo meter shows average level and held peaks. The limiter stays active with compression off and caps sample peaks at −2.5 dBFS.
+
+**Dry WAV** renders the unmuted sequencer tracks before sends and master processing. **Mix WAV** renders the active routing and effects. Both export eight bars as stereo 16-bit WAV at 44.1 kHz. Live MIDI notes are excluded.
+
+### MIDI input
+
+1. Open FAULT in a browser with Web MIDI support, such as Chrome. If the browser blocks MIDI on a file URL, try the localhost setup above.
+2. Click **MIDI IN**, grant access, and select the input port and channel. For a DAW, choose the same virtual bus as its MIDI output.
+3. Enable **Clock & transport** to follow external tempo, Start, Stop, Continue, and Song Position. Enable clock output on the source. **MIDI EXT** indicates external sync. Disable sync to return to the internal tempo.
+4. Enable **Notes** for velocity-sensitive triggering. To remap a note, click a track under **MIDI Learn** and play the desired note. Assigning an occupied note swaps the two mappings.
+
+| Track | Kick | Rumble | Snare | Hat | Clang | Tom |
+|---|---:|---:|---:|---:|---:|---:|
+| Default MIDI note | 36 | 35 | 38 | 42 | 49 | 45 |
+
+If the clock stops arriving, playback pauses. Restart transport on the source. Use **Disconnect** to release the port.
+
+## Project files
+
+| Area | Files |
+|---|---|
+| Gallery and shared styling | `index.html`, `studio.css`, `fault-logo.svg` |
+| STRATA interface and synthesis | `strata.html`, `style.css`, `app.js`, `engine.js`, `expansion.js` |
+| FAULT interface and synthesis | `fault.html`, `fault.css`, `fault.js`, `drums.js` |
+| FAULT mixer, metering, and MIDI | `mixer.js`, `meter.js`, `midi.js` |
+| Optional synthesized examples | [patterns](patterns/) |

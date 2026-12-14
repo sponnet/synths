@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio — Instruments</title>
+<link rel="stylesheet" href="studio.css">
+<body class="home">
+<header><b class="logo">◩ &nbsp; STUDIO</b><span>01 — 02 &nbsp; / &nbsp; INSTRUMENTS</span></header>
+<main>
+<h1>Synths<span>.</span></h1>
+<div class="gallery">
+<a href="strata.html" style="--ink:#87e8c7">
+<div class="art"><canvas id="terrain"></canvas><small>01 / FX</small></div>
+<div class="title">STRATA <i>↗</i></div>
+<p>Generative textures and spatial effects</p>
+<footer>60 ONE-SHOTS &nbsp; / &nbsp; 4 LAYERS</footer>
+</a>
+<a href="fault.html">
+<div class="art"><canvas id="pulse"></canvas><small>02 / DRUMS</small></div>
+<div class="title"><img class="fault-logo" src="fault-logo.svg" alt="FAULT"> <i>↗</i></div>
+<p>Distorted drums and an eight-bar sequencer</p>
+<footer>7 KITS &nbsp; / &nbsp; 15 PATTERNS</footer>
+</a>
+</div>
+</main>
+<script>
+for(const id of ['terrain','pulse']){
+ const canvas=document.getElementById(id),ctx=canvas.getContext('2d')
+ canvas.width=1440;canvas.height=800
+ const color=id==='terrain'?'#87e8c7':'#ff7848'
+ ctx.strokeStyle=color;ctx.fillStyle='#111211';ctx.lineWidth=2.4
+ const {sin,cos,exp,PI}=Math
+ if(id==='terrain'){
+  for(let j=0;j<68;j++){
+   ctx.beginPath()
+   for(let x=-10;x<=1450;x+=4){
+    const t=x/1440, y=302+j*9-(1-j/95)*(250*exp(-((t-.6+j*.002)**2)*20)+60*sin(9*t+j*.065)+35*sin(t*19-j*.09)+14*sin(t*47+j*.21)+6*sin(t*92-j*.15))
+    ctx.lineTo(x,y)
+   }
+   ctx.lineTo(1450,900);ctx.lineTo(-10,900);ctx.fill();ctx.stroke()
+  }
+ }else{
+  ctx.translate(720,405)
+  for(let j=0;j<520;j++){
+   const a=j*PI/260,r=136+19*sin(6*a)+10*cos(19*a),b=305+64*sin(6*a)+24*cos(19*a)+60*sin(93*a)+38*sin(151*a)
+   ctx.beginPath();ctx.moveTo(r*cos(a),r*sin(a));ctx.lineTo(b*cos(a),b*sin(a));ctx.stroke()
+  }
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,66,0,2*PI);ctx.fill()
+ }
+}
+</script>
+</body></html>

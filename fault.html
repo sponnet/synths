@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAULT — Drum synth</title>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="fault.css">
+<body>
+<header>
+<div class="row"><a href="index.html">← Studio</a><h1><img class="fault-logo" src="fault-logo.svg" alt="FAULT"></h1><small>DRUM SYNTH</small></div>
+<div class="transport">
+<button id="midiButton" aria-expanded="false" aria-controls="midiPanel">MIDI IN</button>
+<label>BPM <input type="number" id="bpm" min="60" max="220" value="160"></label>
+<button id="play" class="primary">▶ Start</button><button id="stop" aria-label="Stop and return to bar 1">■</button>
+<button id="dryExport">↓ Dry WAV</button><button id="export">↓ Mix WAV</button>
+</div>
+</header>
+<main>
+<section id="midiPanel" hidden>
+ <div class="row">
+  <h2>MIDI IN</h2>
+  <select id="port" aria-label="MIDI input"><option value="">No input</option></select>
+  <select id="midiChan" aria-label="MIDI channel"><option value="0">All channels</option></select>
+  <label><input id="sync" type="checkbox" checked> Clock &amp; transport</label>
+  <label><input id="notes" type="checkbox" checked> Notes</label>
+  <span class="grow"></span><small id="midiStatus" role="status"></small>
+  <button id="connect">Connect</button>
+ </div>
+ <div class="row" id="mapping"><small>MIDI Learn · Select a track and play a note</small></div>
+</section>
+<section>
+<div class="row"><h2>01 &nbsp; Drum kits</h2><span class="grow"></span><small>Click a kit to switch</small></div>
+<div id="kits"></div>
+<div id="params"></div>
+</section>
+<section class="console">
+<div class="row"><h2>02 &nbsp; Parallel mix</h2><span class="grow"></span><button id="pulse">Pulse · 165 BPM</button><button id="bypass" aria-pressed="false">Dry only</button></div>
+<div id="mixer"></div>
+<aside id="meter" aria-label="Stereo VU meter after the limiter">
+ <div class="meterhead"><b>VU</b><span>0 VU = −18 dBFS</span><span class="grow"></span><span>LIMIT −2.5 dBFS</span></div>
+ <div class="scale"><span>−36</span><span>−30</span><span>−24</span><span>−18</span><span>−12</span><span>−6</span><span>0</span></div>
+ <div class="meterline">L<div><i></i><em></em></div><output>−∞</output></div>
+ <div class="meterline">R<div><i></i><em></em></div><output>−∞</output></div>
+ <div class="meterline reduction" title="Gain reduction">GR<div><i></i></div><output>0 dB</output></div>
+</aside>
+</section>
+<section>
+<div class="row">
+<h2>03 &nbsp; Sequencer</h2>
+<select id="patterns" aria-label="Pattern"></select>
+<span class="grow"></span><button id="follow" class="on">Follow</button><button id="reset">Reset pattern</button>
+</div>
+<nav id="bars"></nav>
+<div class="row sub"><b id="page"></b><span class="grow"></span><button id="copy">Copy</button><button id="paste" disabled>Paste</button><button id="clear">Clear bar</button><button id="undo" disabled>↶ Undo</button></div>
+<div class="scroll"><div id="grid"></div></div>
+<div class="row end"><span class="note">Click for a hit · Shift-click for an accent · Right-click for a soft hit</span><span class="grow"></span><span id="status" role="status" class="status"></span></div>
+</section>
+</main>
+<footer class="row"><span>8 BARS &nbsp; / &nbsp; 128 STEPS</span><span class="grow"></span>Space = play / pause &nbsp; · &nbsp; 1–8 = bar</footer>
+<script src="drums.js"></script><script src="mixer.js"></script><script src="fault.js"></script>
+<script src="midi.js"></script><script src="meter.js"></script></body></html>
