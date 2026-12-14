@@ -55,6 +55,8 @@ Choose any of seven kits and 15 patterns independently. Each pattern contains ei
 
 FAULT saves pattern edits, kit settings, mutes, tempo, and mixer settings locally.
 
+**Reset to defaults** in the header stops playback and clears all saved FAULT settings, including MIDI mappings, after confirmation. To restore only the current pattern, use **Reset** in the sequencer.
+
 ### Parallel mixer
 
 The 24 send knobs control how much of each track enters each channel before processing. Drag up or down to adjust a send. Double-click to restore its default. Home and End select the minimum and maximum on a focused knob.

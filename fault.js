@@ -90,6 +90,18 @@ function toggle(){
 }
 $('play').onclick=toggle
 $('stop').onclick=()=>{pause(true)}
+$('resetDefaults').onclick=()=>{
+ if(!confirm('Reset FAULT to defaults? This stops playback and clears all pattern edits, kit settings, tempo, mutes, mixer settings and MIDI mappings saved in this browser. This cannot be undone.'))return
+ pause(true)
+ try{
+  localStorage.removeItem('fault-v1')
+  localStorage.removeItem('fault-midi')
+ }catch{
+  $('status').textContent='Could not clear saved settings'
+  return
+ }
+ location.reload()
+}
 $('bpm').value=bpm
 $('bpm').onchange=e=>{e.target.value=bpm=Math.max(60,Math.min(220,Math.round(+e.target.value||160)));updateMix();save()}
 function waveform(canvas,sound){
