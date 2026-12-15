@@ -3,22 +3,45 @@ const btn=(parent,text,action)=>{
  const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b);return b
 }
 let mix=initialMix(),graph,bypass=false
-let part=mainPart,trackMode=false,edits={},inclusion={}
+let part=mainPart,trackMode=false,edits={},inclusion={},fills={}
 const storageKey='fault-arrangements-v1'
 const factory=new Map()
+const scoresByPattern=phrases.map((_,p)=>scoreFor(p))
+const defaultsByPattern=phrases.map((_,p)=>suggested(p))
+function destinationFor(p,s){
+ if((playing||paused)&&sounding?.p===p&&sounding.s===s){
+  const next=nextSection()
+  return next?.s===original?mainPart:next?.s??-1
+ }
+ return trackMode?following(p,s,included(p)):s
+}
 function rowsFor(p=pattern,s=part){
  if(s===original)return patterns[p]
  const key=p+'/'+s
- if(edits[key])return edits[key]
- if(!factory.has(key))factory.set(key,derivePart(p,s))
- return factory.get(key)
+ const to=destinationFor(p,s)
+ if(edits[key]){
+  // Manual edits take precedence. Rerolled phrases can still follow a new destination.
+  if(fills[key]&&fills[key].to!==to){
+   const {body,variation}=fills[key]
+   const rows=structuredClone(body)
+   transition(rows,p,s,to,variation)
+   edits[key]=rows;fills[key].to=to
+  }
+  return edits[key]
+ }
+ const version=key+'/'+to
+ if(!factory.has(version))factory.set(version,derivePart(p,s,to))
+ return factory.get(version)
 }
 function replaceRows(p,s,rows){
  if(s===original)patterns[p]=rows
- else edits[p+'/'+s]=rows
+ else{
+  edits[p+'/'+s]=rows
+  delete fills[p+'/'+s]
+ }
 }
 function included(p=pattern){
- return inclusion[p]??=parts.map(()=>true)
+ return inclusion[p]??defaultsByPattern[p]
 }
 let kit=0,pattern=0,page=0,bpm=160,follow=true,clip=null
 let settings=kits.map(k=>k[2].slice()),patterns=phrases.map((_,i)=>sequence(i)),muted=tracks.map(()=>false)
@@ -26,7 +49,13 @@ try{
  const saved=JSON.parse(localStorage.getItem(storageKey)??localStorage.getItem('fault-v1'))
  if(saved){
   ;({kit,pattern,bpm,settings,patterns,muted}=saved)
-  if(saved.arrangement)({part,trackMode,edits,inclusion}=saved.arrangement)
+  if(saved.arrangement){
+   ;({part,trackMode,edits,inclusion,fills={}}=saved.arrangement)
+   // Earlier versions stored every untouched selection as all sixteen sections.
+   if(!saved.arrangement.routes)for(const p of Object.keys(inclusion)){
+    if(inclusion[p].every(Boolean))delete inclusion[p]
+   }
+  }
   if(saved.mix)mix={...mix,...saved.mix}
   // Migrate untouched all-open sends once. Keep user-edited channels intact.
   mix.channels.forEach((ch,i)=>{
@@ -37,13 +66,14 @@ try{
  }
 }catch{}
 function save(){
- try{localStorage.setItem(storageKey,JSON.stringify({arrangement:{part,trackMode,edits,inclusion},kit,pattern,bpm:externalClock?internalTempo:bpm,settings,patterns,muted,mix,sendVersion:2}));$('status').textContent='Saved locally'}
+ try{localStorage.setItem(storageKey,JSON.stringify({arrangement:{part,trackMode,edits,inclusion,fills,routes:1},kit,pattern,bpm:externalClock?internalTempo:bpm,settings,patterns,muted,mix,sendVersion:2}));$('status').textContent='Saved locally'}
  catch{$('status').textContent='Could not save'}
 }
 const history=[]
 function remember(s=part){
  const rows=rowsFor(pattern,s)
- history.push([pattern,s,structuredClone(rows),page])
+ const key=pattern+'/'+s
+ history.push([pattern,s,structuredClone(rows),page,!!edits[key],structuredClone(fills[key])])
  if(history.length>60)history.shift()
  $('undo').disabled=false
  // Never mutate the cached factory loop when editing a cell.
@@ -80,7 +110,7 @@ let sounding=null,pending=null,wrapped=false,paused=false
 const same=(a,b)=>a?.p===b?.p&&a?.s===b?.s
 const selection=()=>({p:pattern,s:part})
 function nextChecked(p,after=-1){
- const s=included(p).findIndex((on,i)=>on&&i>after)
+ const s=following(p,after,included(p))
  return s<0?null:{p,s}
 }
 function startSection(){
@@ -158,7 +188,7 @@ function pause(reset=false){
   paused=false;wrapped=false;sounding=pending=null
   midiPhase=0;graph?.dispose();graph=null;index=0;page=0
  }
- paint();arrangementReadout()
+ showPattern()
  position()
 }
 function toggle(){
@@ -342,8 +372,10 @@ $('reset').onclick=()=>{
  showPattern();save()
 }
 $('undo').onclick=()=>{
- const [p,s,rows,b]=history.pop()
+ const [p,s,rows,b,edited,fill]=history.pop()
  replaceRows(p,s,rows)
+ if(s!==original&&!edited)delete edits[p+'/'+s]
+ if(fill)fills[p+'/'+s]=fill
  if(!playing){pattern=p;part=s;page=b;index=0;paused=false;pending=sounding=null}
  $('undo').disabled=!history.length;showPattern();save()
 }
@@ -372,7 +404,11 @@ const partControls=parts.map((name,s)=>{
  row.className='part';$('parts').append(row)
  const check=document.createElement('input')
  check.type='checkbox';check.setAttribute('aria-label','Include '+name)
- check.onchange=()=>{included()[s]=check.checked;refreshParts();save()}
+ check.onchange=()=>{
+  const flags=included().slice()
+  flags[s]=check.checked;inclusion[pattern]=flags
+  showPattern();save()
+ }
  row.append(check)
  const launch=btn(row,name,()=>requestSection(pattern,s))
  launch.className='launch'
@@ -380,13 +416,28 @@ const partControls=parts.map((name,s)=>{
  canvas.width=272;canvas.height=24
  launch.append(canvas)
  const shuffle=btn(row,'Randomize',()=>{
-  const rows=remember(s)
-  replaceRows(pattern,s,varyPart(rows))
+  const key=pattern+'/'+s
+  const rows=edits[key]&&!fills[key]?rowsFor(pattern,s):sectionBody(pattern,s)
+  const prior=fills[key]?.body
+  remember(s)
+  const to=destinationFor(pattern,s),variation=Math.random()<.5?1:2
+  const body=varyPart(rows,pattern,s)
+  if(prior&&JSON.stringify(body)===JSON.stringify(prior)){
+   body[3][2]=body[3][2]?0:1
+  }
+  const variationRows=structuredClone(body)
+  transition(variationRows,pattern,s,to,variation)
+  replaceRows(pattern,s,variationRows)
+  fills[pattern+'/'+s]={body,to,variation}
   showPattern();save()
  })
  shuffle.className='shuffle';shuffle.setAttribute('aria-label','Randomize '+name)
- return {check,launch,canvas}
+ return {check,launch,canvas,row}
 })
+function checksSummary(){
+ const order=scoresByPattern[pattern].order
+ return order.filter(s=>included()[s]).map(partName).join(' → ')||'No sections selected'
+}
 function arrangementReadout(){
  const label=target=>phrases[target.p][0]+' / '+partName(target.s)
  const running=playing||paused
@@ -396,6 +447,7 @@ function arrangementReadout(){
  $('cancel').hidden=!pending
  const count=included().filter(Boolean).length
  $('length').textContent=count+' sections · '+count*8+' bars'
+ $('arrangementGuide').textContent=checksSummary()
  for(const [s,b] of [...partControls.map(({launch},s)=>[s,launch]),[original,$('original')]]){
   const item={p:pattern,s}
   b.setAttribute('aria-pressed',s===part)
@@ -403,14 +455,25 @@ function arrangementReadout(){
   b.classList.toggle('queued',running&&!same(target,sounding)&&same(item,target))
  }
 }
+let listedPattern=-1
 function refreshParts(){
+ if(listedPattern!==pattern){
+  for(const s of scoresByPattern[pattern].order)$('parts').append(partControls[s].row)
+  listedPattern=pattern
+ }
+ const checks=included()
+ $('suggested').setAttribute('aria-pressed',checks.every((v,i)=>v===defaultsByPattern[pattern][i]))
  $('editing').textContent=partName(part)
  $('loopMode').setAttribute('aria-pressed',!trackMode)
  $('trackMode').setAttribute('aria-pressed',trackMode)
- $('hint').textContent=trackMode?'Track plays checked sections in order, then stops. Select a row to edit it.':'Select a row to queue it for the next eight-bar boundary. Checkboxes only affect Track.'
+ $('hint').textContent=trackMode?'Track plays checked sections once. Suggested restores the section choices. Automatic fills follow the next checked section.':'Select a row to queue it for the next eight-bar boundary. Checkboxes only affect Track.'
+ if(part!==original&&edits[pattern+'/'+part]&&!fills[pattern+'/'+part]){
+  $('hint').textContent+=' Manual edits keep the ending fixed. Reset section restores automatic fills.'
+ }
  $('reset').textContent=part===original?'Reset original':'Reset section'
  partControls.forEach(({check,canvas},s)=>{
-  check.checked=included()[s]
+  check.checked=checks[s]
+  check.parentNode.classList.toggle('skipped',!checks[s])
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,272,24)
   rowsFor(pattern,s).forEach((row,r)=>{
@@ -425,7 +488,8 @@ function refreshParts(){
 }
 $('original').onclick=()=>requestSection(pattern,original)
 $('cancel').onclick=()=>{pending=null;pattern=sounding.p;part=sounding.s;showPattern();save()}
-for(const id of ['all','none'])$(id).onclick=()=>{included().fill(id==='all');refreshParts();save()}
+$('suggested').onclick=()=>{delete inclusion[pattern];showPattern();save()}
+for(const id of ['all','none'])$(id).onclick=()=>{inclusion[pattern]=parts.map(()=>id==='all');showPattern();save()}
 for(const id of ['loopMode','trackMode'])$(id).onclick=()=>{
  if(trackMode===(id==='trackMode'))return
  trackMode=id==='trackMode'

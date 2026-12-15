@@ -161,3 +161,10 @@ summary{cursor:pointer}
  #arranger .part button{height:36px}
  #arranger #grid{min-width:650px}
 }
+
+.part.skipped .launch:not([aria-pressed=true]):not(.queued):not(.sounding){color:var(--dim);background:transparent}
+.part.skipped .launch:not([aria-pressed=true]) canvas{opacity:.5}
+#suggested[aria-pressed=true]{color:var(--green);border-color:#527d6e}
+
+.routePreview{border-top:1px solid var(--edge);margin-top:20px;padding-top:16px}
+#arrangementGuide{font:13px/1.8 var(--mono);color:var(--green);margin:8px 0}

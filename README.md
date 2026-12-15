@@ -93,11 +93,12 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 
 ### Live arrangements
 
-Pick an **Arrangement** to open its main groove and 15 related sections. Each section is eight bars. The main groove repeats the first three bars in bars five through seven so the turnaround falls in bar eight. **Original loop** opens the earlier pattern, including any edits imported from this browser. Jam still uses the original patterns.
+Pick an **Arrangement** to open its main groove and 15 related sections. Each section is eight bars. The 50 arrangements use 34 suggested running orders. The tempo stays steady while the kick moves from sparse half-time accents to a full groove. **Hollow climb** builds around toms, **Pressure roll** uses kick pickups, and **Final release** brings back metallic answers. The main groove repeats the first three bars in bars five through seven so the turnaround falls in bar eight. **Original loop** opens the earlier pattern, including any edits imported from this browser. Jam still uses the original patterns.
 
 - **Loop** repeats the current section. While playing, select a different row or arrangement to queue it for the next eight-bar boundary. The last choice wins. **Cancel queue** keeps the current loop. The editor shows your selection while **Playing** identifies the audible section. Switching arrangements live keeps the tempo and kit steady.
-- **Track** starts with the first checked row, skips unchecked rows and stops after the last checked row. Use **All** or **None** to build a shorter set. With all 16 rows checked you get 128 bars. During playback you can change the remaining checkboxes.
-- **Randomize** changes only its own section. You can edit the variation in the grid, undo it or restore the factory section with **Reset section**. Both WAV buttons export the section in the editor.
+- **Track** starts with the first checked row, skips unchecked rows and stops after the last checked row. Use **All** or **None** to build a custom set. **Suggested** restores the checked sections for this arrangement and keeps your step edits. **Track order** lists the active sections. With all 16 rows checked you get 128 bars. During playback you can change the remaining checkboxes.
+- **Fills** follow the destination. Queue a drop before the final bar for a roll and a gap. Queue a breakdown for a short answer with space for the tails. A late queue changes only the steps still to come. A manual grid edit fixes the ending of that section until **Reset section** or **Randomize**.
+- **Randomize** varies a repeating percussion figure and its answer within one section. You can edit the variation in the grid, undo it or restore the factory section with **Reset section**. Both WAV buttons export the section in the editor.
 - This branch saves the arrangement checkboxes, section edits and instrument settings separately from the original FAULT session. The first visit copies existing FAULT settings from the same browser origin. MIDI mappings remain shared.
 
 Run `node tests/arrangements.cjs` to check all factory arrangements and their variations.
