@@ -49,6 +49,8 @@ In **Brass Fragments**, **Backspin** reverses alternate slices. **Brass steps** 
 
 **Arc light** uses **Ring + LP** to multiply the pad by a sine wave before low-pass filtering. Cutoff tunes the sine and Sweep moves it. Try **Electric Choir** above **Arc drive** at 165 BPM.
 
+**Rubber jaw** opens a resonant band-pass filter on every Rate division. Warp sets the range. Try it on Croak or a sustained bass note. **Slow Signal** and **Crosscurrent** offer a 150 BPM interlude before **Jaw snap** returns to 165 BPM.
+
 Use the wet mix to retain the original attack. **Vary** changes the settings for this pad. Compare with the power button, or use **Clear FX** to remove the insert. Changes apply on the next trigger, before Echo and Space. Saved presets retain the settings and WAV renders include the processing.
 
 Drag knobs vertically. Hold Shift for finer adjustment, double-click to reset, or use the arrow keys while a knob has focus. Escape stops the synth and your backing track.
@@ -65,7 +67,7 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 
 ### Sequencer
 
-Choose any of 21 kits and 43 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 28 Live patterns at 130, 148, 155, 163, 165 BPM.
+Choose any of 21 kits and 45 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 30 Live patterns at 130, 148, 150, 155, 163, 165 BPM.
 
 In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting a pattern changes the internal tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
 

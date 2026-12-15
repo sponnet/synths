@@ -13,7 +13,8 @@ const twistPatches={
  'Backspin':[48,89,60,25,48,33],
  'Brass steps':[57,92,55,67,41,70],
  'Glass climb':[34,97,62,69,57,38],
- 'Arc light':[62,18,42,59,61,50]
+ 'Arc light':[62,18,42,59,61,50],
+ 'Rubber jaw':[65,28,44,66,34,72]
 }
 function twistPatch(name='Bare steel'){
  const [rate,type,mix,mode='Scatter']={
@@ -22,7 +23,8 @@ function twistPatch(name='Bare steel'){
   'Broken relay':[5,'Band-pass',79],'Tunnel bend':[2,'Low-pass',75],
   'Backspin':[2,'Low-pass',84,'Reverse'],'Brass steps':[1,'Band-pass',85,'Steps'],
   'Glass climb':[3,'Low-pass',89,'Climb'],
-  'Arc light':[4,'Ring + LP',75]
+  'Arc light':[4,'Ring + LP',75],
+  'Rubber jaw':[0,'Wah',84]
  }[name]
  return {name,rate,type,mix,mode,enabled:true,values:twistPatches[name].slice()}
 }
@@ -39,6 +41,7 @@ function twistShot(input,patch,bpm,sr,seed){
  const random=rng(seed^0x73caa),phase=random()*tau
  const grit=1+drive*drive*22,filterType=patch.type
  const pitch=2**((sweep-.5)*4),freq=45*2**(cutoff*8)
+ const wah=filterType==='Wah',damping=wah?.22:.66
  const fade=Math.min(.003*sr,size*.1)
  // Windowed retriggers capture a slice every four subdivisions. Keep the attack intact.
  let carrier=0,increment=0,read=0,ratio=1,slice=0,ic1=0,ic2=0,dc=0
@@ -72,16 +75,17 @@ function twistShot(input,patch,bpm,sr,seed){
   // Topology-preserving state-variable filter. Sweep pivots around the cutoff.
   if(!(k%8)){
    const u=Math.min(1,k/input.length)
-   const hz=freq*pitch**(2*u-1)*2**(.4*warp*sin(phase+t*6))
+   const wobble=wah?warp*2.6*(2*Math.exp(-4*(t/period%1))-.5):.4*warp*sin(phase+t*6)
+   const hz=freq*pitch**(2*u-1)*2**wobble
    if(filterType==='Ring + LP'){
     increment=tau*Math.min(.31,hz/sr)
     g=Math.tan(Math.PI*Math.min(.42,(1700+hz*2)/sr))
    }else g=Math.tan(Math.PI*Math.min(.42,hz/sr))
   }
   if(increment){carrier+=increment;x*=sin(carrier)}
-  const band=(ic1+g*(x-ic2))/(1+g*(g+.66)),low=ic2+g*band
+  const band=(ic1+g*(x-ic2))/(1+g*(g+damping)),low=ic2+g*band
   ic1=2*band-ic1;ic2=2*low-ic2
-  x=filterType==='High-pass'?x-low-.66*band:filterType==='Band-pass'?band:low
+  x=wah?.46*band:filterType==='High-pass'?x-low-.66*band:filterType==='Band-pass'?band:low
   if(feedback){
    // A pitch-modulated comb feeds a second, tempo-related echo. Saturate inside each loop.
    const wobble=sin(t*4.6+phase)
