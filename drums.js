@@ -86,7 +86,8 @@ const liveGrooves=[
  ['Jaw snap', 165, 19, '048c 048c/ab 048c 048ac 048c 048c 048c/67 0', '26ae 26ae 26ae 26e 26ae 26ae 2ae -', '8 8 8 8 8 8 8 -', '26ae 26ae/7b 26ae 26ae/37b 26ae 26ae/7b 26ae -', '/3 6 /3 6b /3 6 /3 -', '3b 6 3b 6 3b 6 3b -'],
  ['Dome pulse', 170, 21, '048c 048c 048c 048c/ab 048c 048c 048c 048', '26ae 26ae 26ae 26a', '- 8 - 8/c', '2a 26ae 2a 26ae/7b', '0 - - -', '- 6 - 6b'],
  ['Dead air', 170, 21, '048c 048c/67 048c 048c 048c 048 0 -', '26ae 26ae 26ae 26ae 26ae 26 - -', '4c 4c 4c 4c 4c 4 - -', '26ae 26ae/37b 26ae 26ae/7bf 26ae 26a - -', '2a 2a 2a 2a 2a 2 - -', '3b 6 3b 67 3b 6 - -'],
- ['Beacon fall', 170, 22, '048c 048c/ab 048c 048c/67 048c 048c 048c 04', '26ae 26ae 26ae 2ae 26ae 26ae 26ae 2', '8 8 8 8/d 8 8 8 -', '26ae 26ae/7b 26ae 26ae/37b 26ae 26ae/7b 26ae 26', '0 - 8 - 0 - a -', '6 3b 6 3b 6 3b 6 -']
+ ['Beacon fall', 170, 22, '048c 048c/ab 048c 048c/67 048c 048c 048c 04', '26ae 26ae 26ae 2ae 26ae 26ae 26ae 2', '8 8 8 8/d 8 8 8 -', '26ae 26ae/7b 26ae 26ae/37b 26ae 26ae/7b 26ae 26', '0 - 8 - 0 - a -', '6 3b 6 3b 6 3b 6 -'],
+ ['Gear train', 170, 22, '048c 048c/ab 048c 048c/67 048c 048c/ab 048c 048bce', '26ae 26ae 26ae 2ae', '4c 4c 4c 4c/ef', '2a 26ae 26ae/7b 26ae/37bf', '0 - 8 -', '/3b 6b 3b 67/ef']
 ]
 for(const [title,tempo,kit,kicks] of liveGrooves)phrases.push([title,kicks,tempo,kit])
 const liveStart=phrases.length-liveGrooves.length

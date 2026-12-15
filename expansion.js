@@ -201,7 +201,8 @@ const scenes=[
  ['Hanging Glass',[[157],[159,161],[162],[166]],26,39,8976,170],
  ['Cable Tension',[[156,158],[160],[163,164],[165,167]],31,56,3717,170,{'158':'Arc light','163':'Hollow wire','165':'Backspin'}],
  ['Cut Broadcast',[[120],[124,125],[127],[130]],28,43,3741,170,{'124':'Cut speech','127':'Backspin','130':'Cut speech'}],
- ['Fog Warning',[[144],[75],[150,162],[153]],18,59,3126,170,{'144':'Long hull','153':'Long hull','162':'Hollow wire'}]
+ ['Fog Warning',[[144],[75],[150,162],[153]],18,59,3126,170,{'144':'Long hull','153':'Long hull','162':'Hollow wire'}],
+ ['Signal Rush',[[158],[137],[164],[154]],39,41,3168,170,{'137':'Rubber jaw','164':'Gear shift','154':'Glass climb'}]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
