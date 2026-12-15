@@ -199,7 +199,8 @@ const scenes=[
  ['Rubber Language',[[108],[136,137],[139],[141]],45,36,4338,165,{'108':'Rubber jaw','136':'Rubber jaw','141':'Arc light'}],
  ['Slow Signal',[[146],[125],[150],[154]],24,51,3177,150,{'146':'Bare steel','154':'Tape dive'}],
  ['Hanging Glass',[[157],[159,161],[162],[166]],26,39,8976,170],
- ['Cable Tension',[[156,158],[160],[163,164],[165,167]],31,56,3717,170,{'158':'Arc light','163':'Hollow wire','165':'Backspin'}]
+ ['Cable Tension',[[156,158],[160],[163,164],[165,167]],31,56,3717,170,{'158':'Arc light','163':'Hollow wire','165':'Backspin'}],
+ ['Cut Broadcast',[[120],[124,125],[127],[130]],28,43,3741,170,{'124':'Cut speech','127':'Backspin','130':'Cut speech'}]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]

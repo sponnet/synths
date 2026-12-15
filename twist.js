@@ -14,7 +14,8 @@ const twistPatches={
  'Brass steps':[57,92,55,67,41,70],
  'Glass climb':[34,97,62,69,57,38],
  'Arc light':[62,18,42,59,61,50],
- 'Rubber jaw':[65,28,44,66,34,72]
+ 'Rubber jaw':[65,28,44,66,34,72],
+ 'Cut speech':[44,98,57,51,28,24]
 }
 function twistPatch(name='Bare steel'){
  const [rate,type,mix,mode='Scatter']={
@@ -24,7 +25,8 @@ function twistPatch(name='Bare steel'){
   'Backspin':[2,'Low-pass',84,'Reverse'],'Brass steps':[1,'Band-pass',85,'Steps'],
   'Glass climb':[3,'Low-pass',89,'Climb'],
   'Arc light':[4,'Ring + LP',75],
-  'Rubber jaw':[0,'Wah',84]
+  'Rubber jaw':[0,'Wah',84],
+  'Cut speech':[2,'Band-pass',95,'Skip']
  }[name]
  return {name,rate,type,mix,mode,enabled:true,values:twistPatches[name].slice()}
 }
@@ -60,7 +62,11 @@ function twistShot(input,patch,bpm,sr,seed){
     const climb=patch.mode==='Climb'
     if(sub%(climb?8:4)===0)slice=Math.min(k,Math.max(0,input.length-size*2))
     const reverse=patch.mode==='Reverse'&&sub%2===1
-    if(climb)ratio=2**([0,3,7,10,12,15,12,7][sub%8]/12)
+    if(patch.mode==='Skip'){
+     const beat=sub%8
+     slice=Math.min(Math.max(0,input.length-size),size*(sub-beat+[0,1,1,0,4,4,6,6][beat]))
+     ratio=1
+    }else if(climb)ratio=2**([0,3,7,10,12,15,12,7][sub%8]/12)
     else if(patch.mode==='Steps')ratio=2**([0,7,-5,12][sub%4]/12)
     else ratio=sub%4===0?1:2**(warp*(random()-.5)*1.6)
     read=reverse?Math.min(input.length-1,slice+(size-1)*ratio):slice
@@ -68,7 +74,8 @@ function twistShot(input,patch,bpm,sr,seed){
    }
    const j=Math.floor(read),samp=(input[j]||0)*(1-read+j)+(input[j+1]||0)*(read-j)
    const env=Math.min(1,offset/fade,(size-offset)/fade)*Math.max(0,1-Math.max(0,k-input.length)/(4*size))
-   x=dry*(1-stutter)+stutter*samp*env
+   const rest=patch.mode==='Skip'&&(sub%8===3||sub%8===7)
+   x=dry*(1-stutter)+(rest?0:stutter*samp*env)
    read+=ratio
   }
   x=Math.tanh(x*grit)/(1+drive*1.6)
