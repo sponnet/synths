@@ -15,7 +15,8 @@ const twistPatches={
  'Glass climb':[34,97,62,69,57,38],
  'Arc light':[62,18,42,59,61,50],
  'Rubber jaw':[65,28,44,66,34,72],
- 'Cut speech':[44,98,57,51,28,24]
+ 'Cut speech':[44,98,57,51,28,24],
+ 'Long hull':[36,0,38,44,91,19]
 }
 function twistPatch(name='Bare steel'){
  const [rate,type,mix,mode='Scatter']={
@@ -26,13 +27,14 @@ function twistPatch(name='Bare steel'){
   'Glass climb':[3,'Low-pass',89,'Climb'],
   'Arc light':[4,'Ring + LP',75],
   'Rubber jaw':[0,'Wah',84],
-  'Cut speech':[2,'Band-pass',95,'Skip']
+  'Cut speech':[2,'Band-pass',95,'Skip'],
+  'Long hull':[0,'Low-pass',82]
  }[name]
  return {name,rate,type,mix,mode,enabled:true,values:twistPatches[name].slice()}
 }
 function twistTail(patch,bpm){
  if(!patch?.enabled||!patch.mix)return 0
- return (patch.values[1]?4*twistBeats[patch.rate]*60/bpm:0)+(patch.values[4]?2.5:0)
+ return (patch.values[1]?4*twistBeats[patch.rate]*60/bpm:0)+(patch.values[4]?Math.max(2.5,16*twistBeats[patch.rate]*60/bpm):0)
 }
 function twistShot(input,patch,bpm,sr,seed){
  if(!patch?.enabled||!patch.mix)return input
