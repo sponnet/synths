@@ -12,7 +12,8 @@ const twistPatches={
  'Tunnel bend':[47,0,39,32,74,89],
  'Backspin':[48,89,60,25,48,33],
  'Brass steps':[57,92,55,67,41,70],
- 'Glass climb':[34,97,62,69,57,38]
+ 'Glass climb':[34,97,62,69,57,38],
+ 'Arc light':[62,18,42,59,61,50]
 }
 function twistPatch(name='Bare steel'){
  const [rate,type,mix,mode='Scatter']={
@@ -20,7 +21,8 @@ function twistPatch(name='Bare steel'){
   'Tape dive':[1,'Low-pass',78],'Hollow wire':[4,'High-pass',69],
   'Broken relay':[5,'Band-pass',79],'Tunnel bend':[2,'Low-pass',75],
   'Backspin':[2,'Low-pass',84,'Reverse'],'Brass steps':[1,'Band-pass',85,'Steps'],
-  'Glass climb':[3,'Low-pass',89,'Climb']
+  'Glass climb':[3,'Low-pass',89,'Climb'],
+  'Arc light':[4,'Ring + LP',75]
  }[name]
  return {name,rate,type,mix,mode,enabled:true,values:twistPatches[name].slice()}
 }
@@ -39,7 +41,7 @@ function twistShot(input,patch,bpm,sr,seed){
  const pitch=2**((sweep-.5)*4),freq=45*2**(cutoff*8)
  const fade=Math.min(.003*sr,size*.1)
  // Windowed retriggers capture a slice every four subdivisions. Keep the attack intact.
- let read=0,ratio=1,slice=0,ic1=0,ic2=0,dc=0
+ let carrier=0,increment=0,read=0,ratio=1,slice=0,ic1=0,ic2=0,dc=0
  const short=new Float32Array(Math.ceil(.055*sr)),long=new Float32Array(Math.ceil(.7*sr))
  let dampA=0,dampB=0,g=0
  const tap=(line,k,delay)=>{
@@ -71,8 +73,12 @@ function twistShot(input,patch,bpm,sr,seed){
   if(!(k%8)){
    const u=Math.min(1,k/input.length)
    const hz=freq*pitch**(2*u-1)*2**(.4*warp*sin(phase+t*6))
-   g=Math.tan(Math.PI*Math.min(.42,hz/sr))
+   if(filterType==='Ring + LP'){
+    increment=tau*Math.min(.31,hz/sr)
+    g=Math.tan(Math.PI*Math.min(.42,(1700+hz*2)/sr))
+   }else g=Math.tan(Math.PI*Math.min(.42,hz/sr))
   }
+  if(increment){carrier+=increment;x*=sin(carrier)}
   const band=(ic1+g*(x-ic2))/(1+g*(g+.66)),low=ic2+g*band
   ic1=2*band-ic1;ic2=2*low-ic2
   x=filterType==='High-pass'?x-low-.66*band:filterType==='Band-pass'?band:low

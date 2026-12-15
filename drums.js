@@ -22,7 +22,8 @@ const kits=[
  ['Cavity','Deep · knock',[54,64,61,73,25,58],.037,1.42,161,.061],
  ['Quill','Hollow · snap',[59,83,42,63,29,44],.019,2.63,226,.048],
  ['Bellows','Growl · valve',[52,79,51,86,52,55],.029,2.06,180,.052],
- ['Ratchet','Dry · rattle',[61,89,36,64,28,47],.016,3.41,204,.039]
+ ['Ratchet','Dry · rattle',[61,89,36,64,28,47],.016,3.41,204,.039],
+ ['Rectifier','Buzz · hard',[57,90,54,88,56,62],.017,2.01,214,.046]
 ]
 // Hex digits mark sixteenth notes within one bar. Each phrase spans eight bars.
 const phrases=[
@@ -77,7 +78,8 @@ const liveGrooves=[
  ['Pressure roll', 163, 18, '048c 048c/ab 048c 048c/def 048c 048c/67 048c 048bce', '26ae 26ae 26ae 26a', '8 8 8 8/b', '26ae/37b 26ae/7b 26ae/37bf 26ae', '2 - a -', '3b 6b 3b 67/ef'],
  ['Stair return', 163, 18, '- - - 0 048c 048c 048c/ab 048c', '- - - - 26ae 26ae 26e 26ae', '- - - - 8 8 8 8', '- - - /ef 26ae 26ae/7b 26ae 26ae/37bf', '- - - - 2a 2a 2a 2a', '- - - 67 - /3b - 6b'],
  ['Chain drive', 163, 19, '048c 048c 048c 048c/ab 048c 048c/67 048c 048', '26ae 26ae 26ae 26e', '8 8 8 8/d', '26ae/137bf 26ae/37bf 26ae/137bf 26ae/37b', '3b 3b 3b 36', '/7 6 /7 67'],
- ['Coast down', 163, 19, '048c 048c 048c 048 08 0 - -', '26ae 26ae 26ae 26a 2a - - -', '8 8 8 8 - - - -', '26ae/37bf 26ae/37b 26ae 26a 2a 2 /7b /3', '3b 3b 3b 3 6b 6 9 2', '6 67 6 7 - - - -']
+ ['Coast down', 163, 19, '048c 048c 048c 048 08 0 - -', '26ae 26ae 26ae 26a 2a - - -', '8 8 8 8 - - - -', '26ae/37bf 26ae/37b 26ae 26a 2a 2 /7b /3', '3b 3b 3b 3 6b 6 9 2', '6 67 6 7 - - - -'],
+ ['Arc drive', 165, 20, '048c 048c 048c/ab 048c/ef 048c 048c 048c/67 048/ab', '26ae 26ae 26e 26ae', '4c 4c 4c 4c/e', '26ae 26ae/7b 26ae 26ae/37bf', '0 - 6 -', '- 7b - 3b']
 ]
 for(const [title,tempo,kit,kicks] of liveGrooves)phrases.push([title,kicks,tempo,kit])
 const liveStart=phrases.length-liveGrooves.length
@@ -197,6 +199,7 @@ function drum(kit,params,track){
       case 17:voice=body*.87+.28*sin(q+sin(p)*2)*exp(-t*32);air+=.47*sin(12*p)*hit;break
       case 18:voice=Math.tanh(1.7*body+.54*sin(p*3+grain*sin(q)*3));air+=.31*ring;break
       case 19:voice=body+.34*sin(4*p)*exp(-t*48);air+=.31*(n-low)*exp(-t*185);break
+      case 20:voice=Math.tanh(3.2*(body+.45*sin(3*p+grain*sin(q))+.17*sin(5*p)));air+=.38*hit*(n-low);break
       case 14:voice=Math.tanh(1.46*(body+.21*sin(p*2)))*(1-u**6);break
      }
      x=(voice*.86*exp(-u*(2.9-2.45*bodyLevel))+air)*(1-u**(kit===14?12:4))
@@ -242,6 +245,7 @@ function drum(kit,params,track){
    if(kit===18&&track===1)x+=.24*sin(2*p+sin(p)*3)*exp(-u*3)
    if(kit===19&&track===3)x+=.17*(n-mid)*exp(-Math.abs(t-.018)*245)
    if(kit===19&&track===4)x+=.14*sin(3.12*p)*exp(-u*4)
+   if(kit===20&&track===1)x=Math.tanh(1.7*x+.24*sin(p*3)*exp(-u*3))
    if(kit===14&&track>0)x*=1-u**2
   }
   last+=(x-last)*(track===0?.19+.4*punch:track===1?.06:.93)
