@@ -42,8 +42,9 @@ function syncMode(){
  if(port)midiStatus(enabled?'Waiting for MIDI Start':'Internal clock')
 }
 function midiStart(reset){
- if(reset){pause();index=0;midiPhase=0}
- audio();playing=true
+ if(reset){pause(true)}
+ if(!startSection())return
+ audio();playing=true;showPattern()
  $('play').textContent='Ⅱ Pause'
  midiStatus('Waiting for clock')
 }
@@ -63,9 +64,10 @@ function clockPulse(time){
  if(!playing)return
  // 24 pulses per quarter, six pulses per sequencer step.
  if(midiPhase===0){
-  playStep(index,context.currentTime)
-  showStep(index)
-  index=(index+1)%128
+  if(wrapped&&!switchSection()){finishTrack();midiPhase=0;return}
+  const step=index
+  playStep(step,context.currentTime)
+  showStep(step)
  }
  midiPhase=(midiPhase+1)%6
 }
@@ -76,7 +78,7 @@ function receiveMidi(event){
   if(status===0xfa)return midiStart(true)
   if(status===0xfb)return midiStart(false)
   if(status===0xfc){pause();midiStatus('Transport stopped');return}
-  if(status===0xf2){index=(a+(v<<7))%128;midiPhase=0;return}
+  if(status===0xf2){index=(a+(v<<7))%128;wrapped=false;midiPhase=0;return}
  }
  if((status&240)!==144||!v||!$('notes').checked)return
  const channel=+$('midiChan').value

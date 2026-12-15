@@ -3,12 +3,30 @@ const btn=(parent,text,action)=>{
  const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b);return b
 }
 let mix=initialMix(),graph,bypass=false
+let part=mainPart,trackMode=false,edits={},inclusion={}
+const storageKey='fault-arrangements-v1'
+const factory=new Map()
+function rowsFor(p=pattern,s=part){
+ if(s===original)return patterns[p]
+ const key=p+'/'+s
+ if(edits[key])return edits[key]
+ if(!factory.has(key))factory.set(key,derivePart(p,s))
+ return factory.get(key)
+}
+function replaceRows(p,s,rows){
+ if(s===original)patterns[p]=rows
+ else edits[p+'/'+s]=rows
+}
+function included(p=pattern){
+ return inclusion[p]??=parts.map(()=>true)
+}
 let kit=0,pattern=0,page=0,bpm=160,follow=true,clip=null
 let settings=kits.map(k=>k[2].slice()),patterns=phrases.map((_,i)=>sequence(i)),muted=tracks.map(()=>false)
 try{
- const saved=JSON.parse(localStorage.getItem('fault-v1'))
+ const saved=JSON.parse(localStorage.getItem(storageKey)??localStorage.getItem('fault-v1'))
  if(saved){
   ;({kit,pattern,bpm,settings,patterns,muted}=saved)
+  if(saved.arrangement)({part,trackMode,edits,inclusion}=saved.arrangement)
   if(saved.mix)mix={...mix,...saved.mix}
   // Migrate untouched all-open sends once. Keep user-edited channels intact.
   mix.channels.forEach((ch,i)=>{
@@ -19,14 +37,18 @@ try{
  }
 }catch{}
 function save(){
- try{localStorage.setItem('fault-v1',JSON.stringify({kit,pattern,bpm:externalClock?internalTempo:bpm,settings,patterns,muted,mix,sendVersion:2}));$('status').textContent='Saved locally'}
+ try{localStorage.setItem(storageKey,JSON.stringify({arrangement:{part,trackMode,edits,inclusion},kit,pattern,bpm:externalClock?internalTempo:bpm,settings,patterns,muted,mix,sendVersion:2}));$('status').textContent='Saved locally'}
  catch{$('status').textContent='Could not save'}
 }
 const history=[]
-function remember(){
- history.push([pattern,structuredClone(patterns[pattern]),page])
+function remember(s=part){
+ const rows=rowsFor(pattern,s)
+ history.push([pattern,s,structuredClone(rows),page])
  if(history.length>60)history.shift()
  $('undo').disabled=false
+ // Never mutate the cached factory loop when editing a cell.
+ replaceRows(pattern,s,structuredClone(rows))
+ return rowsFor(pattern,s)
 }
 let externalClock=false,internalTempo=160,midiPhase=0
 let context,buffers=[],samples=[],playing=false,next=0,index=0,current=-1,queue=[]
@@ -53,48 +75,106 @@ function sound(r,level=3,time=context.currentTime,volume=velocity[level]){
  source.connect(gain).connect(pan).connect(graph.inputs[r])
  active.add(source);source.onended=()=>active.delete(source);source.start(time)
 }
+// The editor may point to a different loop from the audio transport.
+let sounding=null,pending=null,wrapped=false,paused=false
+const same=(a,b)=>a?.p===b?.p&&a?.s===b?.s
+const selection=()=>({p:pattern,s:part})
+function nextChecked(p,after=-1){
+ const s=included(p).findIndex((on,i)=>on&&i>after)
+ return s<0?null:{p,s}
+}
+function startSection(){
+ if(!paused){
+  sounding=trackMode?nextChecked(pattern):selection()
+  if(!sounding){$('upNext').textContent='Check at least one section to play a track';return false}
+  if(trackMode){index=0;page=0;part=sounding.s}
+  wrapped=false
+ }
+ paused=false
+ return true
+}
+function nextSection(){
+ if(!trackMode)return pending??sounding
+ if(pending)return nextChecked(pending.p)
+ return nextChecked(sounding.p,sounding.s)
+}
+function switchSection(){
+ const target=nextSection()
+ if(!target)return false
+ wrapped=false;pending=null
+ if(!same(target,sounding)){
+  sounding=target
+  pattern=target.p;part=target.s;page=0
+  // Schedule the downbeat before doing any canvas work.
+  requestAnimationFrame(showPattern)
+ }
+ return true
+}
 function playStep(step,time){
- patterns[pattern].forEach((row,r)=>{if(row[step]&&!muted[r])sound(r,row[step],time)})
+ rowsFor(sounding.p,sounding.s).forEach((row,r)=>{if(row[step]&&!muted[r])sound(r,row[step],time)})
+ index=(step+1)%128
+ wrapped=index===0
+}
+function finishTrack(){
+ playing=false;paused=false;wrapped=false;sounding=pending=null
+ index=page=0;current=-1;queue=[]
+ $('play').textContent='▶ Start'
+ showPattern();$('upNext').textContent='Track complete'
 }
 function showStep(step){
  current=step
- if(follow&&page!==(current>>4)){page=current>>4;paint()}
+ if(step%16===0)arrangementReadout()
+ if(follow&&same(selection(),sounding)&&page!==(current>>4)){page=current>>4;paint()}
  else position()
 }
 function tick(){
  if(!playing||externalClock)return
- const now=context.currentTime,dt=15/bpm
+ const now=context.currentTime
  if(next<now-.15)next=now+.01
  while(next<now+.085){
-  playStep(index,next)
+  if(wrapped){
+   // Decide as late as the scheduler allows, even for a request in the last bar.
+   if(next>now+.025)break
+   if(!switchSection()){
+    if(next>now)break
+    finishTrack();return
+   }
+  }
   queue.push({time:next,step:index})
-  next+=dt;index=(index+1)%128
+  playStep(index,next)
+  next+=15/bpm
  }
- while(queue.length&&queue[0].time<=now){
-  showStep(queue.shift().step)
- }
+ while(queue.length&&queue[0].time<=now)showStep(queue.shift().step)
 }
 setInterval(tick,18)
 function pause(reset=false){
- if(playing)index=queue[0]?.step??index
+ if(playing){
+  paused=true
+  if(queue.length){index=queue[0].step;wrapped=false}
+ }
  playing=false;queue=[];current=-1;$('play').textContent='▶ Start'
  active.forEach(s=>s.stop())
- if(reset){midiPhase=0;graph?.dispose();graph=null;index=0;page=0;paint()}
+ if(reset){
+  paused=false;wrapped=false;sounding=pending=null
+  midiPhase=0;graph?.dispose();graph=null;index=0;page=0
+ }
+ paint();arrangementReadout()
  position()
 }
 function toggle(){
  if(playing)return pause()
  if(externalClock)return midiStart(false)
+ if(!startSection())return
  audio()
- playing=true;next=context.currentTime+.035;$('play').textContent='Ⅱ Pause';tick()
+ playing=true;showPattern();next=context.currentTime+.035;$('play').textContent='Ⅱ Pause';tick()
 }
 $('play').onclick=toggle
 $('stop').onclick=()=>{pause(true)}
 $('resetDefaults').onclick=()=>{
- if(!confirm('Reset FAULT to defaults? This stops playback and clears all pattern edits, kit settings, tempo, mutes, mixer settings and MIDI mappings saved in this browser. This cannot be undone.'))return
+ if(!confirm('Reset FAULT to defaults? This stops playback and clears all experimental arrangement and pattern edits, kit settings, tempo, mutes, mixer settings and MIDI mappings saved in this browser. This cannot be undone.'))return
  pause(true)
  try{
-  localStorage.removeItem('fault-v1')
+  localStorage.setItem(storageKey,'null')
   localStorage.removeItem('fault-midi')
  }catch{
   $('status').textContent='Could not clear saved settings'
@@ -167,16 +247,26 @@ function showPattern(){
  const match=phrases[pattern][3]
  $('matchKit').hidden=match===undefined
  if(match!==undefined)$('matchKit').textContent='Load '+kits[match][0]+' kit'
- paint()
+ paint();refreshParts()
+}
+function requestSection(p,s){
+ pattern=p;part=s;page=0
+ if(playing){
+  if(trackMode){
+   pending=p===sounding.p?null:{p}
+  }else pending=same(selection(),sounding)?null:selection()
+ }else{
+  index=0;paused=false;wrapped=false;sounding=pending=null
+ }
+ showPattern();save()
 }
 $('patterns').onchange=e=>{
- const previous=pattern
- pattern=+e.target.value
- if(!externalClock&&(pattern>=8||previous>=8&&bpm===phraseTempo(previous))){
-  bpm=phraseTempo(pattern);$('bpm').value=bpm;updateMix()
+ const p=+e.target.value
+ // Keep the live clock and kit steady across arrangement changes.
+ if(!playing&&!externalClock){
+  bpm=phraseTempo(p);$('bpm').value=bpm;updateMix()
  }
- if(!playing&&!externalClock){page=0;index=0}
- showPattern();save()
+ requestSection(p,mainPart)
 }
 const bars=Array.from({length:8},(_,b)=>{
  const el=btn($('bars'),String(b+1).padStart(2,'0'),()=>selectBar(b))
@@ -197,18 +287,17 @@ tracks.forEach((name,r)=>{
   const el=btn(grid,'',e=>change(e.shiftKey?3:2))
   el.className='cell';el.style.setProperty('--tone',tones[r])
   function change(v){
-   remember()
-   const row=patterns[pattern][r],j=page*16+i
+   const row=remember()[r],j=page*16+i
    row[j]=row[j]===v?0:v
    if(!playing&&row[j]){audio();sound(r,row[j])}
-   paint();save()
+   paint();refreshParts();save()
   }
   el.oncontextmenu=e=>{e.preventDefault();change(1)}
   return el
  })
 })
 function position(){
- const bar=current>>4
+ const bar=sounding&&!same(selection(),sounding)?-1:current>>4
  bars.forEach((el,b)=>el.classList.toggle('live',b===bar))
  heads.forEach((h,i)=>{
   const on=bar===page&&i===current%16
@@ -216,7 +305,7 @@ function position(){
  })
 }
 function paint(){
- const rows=patterns[pattern]
+ const rows=rowsFor()
  $('page').textContent='Bar '+(page+1)+' / 8'
  bars.forEach((el,b)=>{
   el.setAttribute('aria-pressed',b===page)
@@ -240,15 +329,22 @@ function paint(){
  })
  position()
 }
-$('copy').onclick=()=>{clip=patterns[pattern].map(row=>row.slice(page*16,page*16+16));$('paste').disabled=false;$('status').textContent='Bar copied'}
+$('copy').onclick=()=>{clip=rowsFor().map(row=>row.slice(page*16,page*16+16));$('paste').disabled=false;$('status').textContent='Bar copied'}
 function changeBar(data){
- remember();patterns[pattern].forEach((row,r)=>row.splice(page*16,16,...data[r]));paint();save()
+ remember().forEach((row,r)=>row.splice(page*16,16,...data[r]));showPattern();save()
 }
 $('paste').onclick=()=>changeBar(clip)
 $('clear').onclick=()=>changeBar(tracks.map(()=>Array(16).fill(0)))
-$('reset').onclick=()=>{remember();patterns[pattern]=sequence(pattern);paint();save()}
+$('reset').onclick=()=>{
+ remember()
+ if(part===original)patterns[pattern]=sequence(pattern)
+ else delete edits[pattern+'/'+part]
+ showPattern();save()
+}
 $('undo').onclick=()=>{
- const [p,rows,b]=history.pop();patterns[p]=rows;pattern=p;page=b
+ const [p,s,rows,b]=history.pop()
+ replaceRows(p,s,rows)
+ if(!playing){pattern=p;part=s;page=b;index=0;paused=false;pending=sounding=null}
  $('undo').disabled=!history.length;showPattern();save()
 }
 async function download(dryOnly){
@@ -256,9 +352,9 @@ async function download(dryOnly){
  button.disabled=true;button.textContent='Rendering…'
  try{
   const a=document.createElement('a')
-  a.download=['FAULT',kits[kit][0],phrases[pattern][0],bpm+'bpm',dryOnly?'Dry':'Mix'].join('-')+'.wav'
-  const blob=dryOnly?encodeDry(dryLoop(samples,patterns[pattern],muted,bpm))
-   :await renderMix(samples,patterns[pattern],muted,structuredClone(effectiveMix()),bpm)
+  a.download=['FAULT',kits[kit][0],phrases[pattern][0],partName(part),bpm+'bpm',dryOnly?'Dry':'Mix'].join('-')+'.wav'
+  const blob=dryOnly?encodeDry(dryLoop(samples,rowsFor(),muted,bpm))
+   :await renderMix(samples,rowsFor(),muted,structuredClone(effectiveMix()),bpm)
   a.href=URL.createObjectURL(blob)
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(err){$('status').textContent=err.message}
@@ -270,6 +366,73 @@ window.onkeydown=e=>{
  if(e.repeat||e.metaKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(/^[1-8]$/.test(e.key))selectBar(+e.key-1)
+}
+const partControls=parts.map((name,s)=>{
+ const row=document.createElement('div')
+ row.className='part';$('parts').append(row)
+ const check=document.createElement('input')
+ check.type='checkbox';check.setAttribute('aria-label','Include '+name)
+ check.onchange=()=>{included()[s]=check.checked;refreshParts();save()}
+ row.append(check)
+ const launch=btn(row,name,()=>requestSection(pattern,s))
+ launch.className='launch'
+ const canvas=document.createElement('canvas')
+ canvas.width=272;canvas.height=24
+ launch.append(canvas)
+ const shuffle=btn(row,'Randomize',()=>{
+  const rows=remember(s)
+  replaceRows(pattern,s,varyPart(rows))
+  showPattern();save()
+ })
+ shuffle.className='shuffle';shuffle.setAttribute('aria-label','Randomize '+name)
+ return {check,launch,canvas}
+})
+function arrangementReadout(){
+ const label=target=>phrases[target.p][0]+' / '+partName(target.s)
+ const running=playing||paused
+ $('now').textContent=running?(paused?'Paused · ':'Playing · ')+label(sounding)+' · '+(1+((paused?index:Math.max(0,current))>>4))+'/8':label(selection())
+ const target=running?nextSection():null
+ $('upNext').textContent=target&&!same(target,sounding)?'Next → '+label(target):running&&trackMode&&!target?'Ends after this section':''
+ $('cancel').hidden=!pending
+ const count=included().filter(Boolean).length
+ $('length').textContent=count+' sections · '+count*8+' bars'
+ for(const [s,b] of [...partControls.map(({launch},s)=>[s,launch]),[original,$('original')]]){
+  const item={p:pattern,s}
+  b.setAttribute('aria-pressed',s===part)
+  b.classList.toggle('sounding',running&&same(item,sounding))
+  b.classList.toggle('queued',running&&!same(target,sounding)&&same(item,target))
+ }
+}
+function refreshParts(){
+ $('editing').textContent=partName(part)
+ $('loopMode').setAttribute('aria-pressed',!trackMode)
+ $('trackMode').setAttribute('aria-pressed',trackMode)
+ $('hint').textContent=trackMode?'Track plays checked sections in order, then stops. Select a row to edit it.':'Select a row to queue it for the next eight-bar boundary. Checkboxes only affect Track.'
+ $('reset').textContent=part===original?'Reset original':'Reset section'
+ partControls.forEach(({check,canvas},s)=>{
+  check.checked=included()[s]
+  const ctx=canvas.getContext('2d')
+  ctx.clearRect(0,0,272,24)
+  rowsFor(pattern,s).forEach((row,r)=>{
+   ctx.fillStyle=tones[r]
+   row.forEach((v,k)=>{
+    ctx.globalAlpha=v?(.22+.26*v):.08
+    ctx.fillRect(2*k+2*(k>>4),r*4,2,3)
+   })
+  })
+ })
+ arrangementReadout()
+}
+$('original').onclick=()=>requestSection(pattern,original)
+$('cancel').onclick=()=>{pending=null;pattern=sounding.p;part=sounding.s;showPattern();save()}
+for(const id of ['all','none'])$(id).onclick=()=>{included().fill(id==='all');refreshParts();save()}
+for(const id of ['loopMode','trackMode'])$(id).onclick=()=>{
+ if(trackMode===(id==='trackMode'))return
+ trackMode=id==='trackMode'
+ if(playing){
+  pending=trackMode?{p:pattern}:same(selection(),sounding)?null:selection()
+ }else{paused=false;sounding=pending=null;index=page=0}
+ showPattern();save()
 }
 choose();showPattern();buildMixer()
 
@@ -387,13 +550,13 @@ function buildMixer(){
  }
  $('bypass').onclick=()=>{bypass=!bypass;switches()}
  $('pulse').onclick=()=>{
-  kit=6;if(pattern<8||pattern>=liveStart)pattern=8;if(!externalClock)bpm=165;$('bpm').value=bpm
+  kit=6;if(!externalClock)bpm=165;$('bpm').value=bpm
   if(!playing&&!externalClock)page=index=0
   bypass=false
   const previous=mix.channels
   mix=initialMix();mix.channels[3].on=true
   mix.channels.forEach((ch,i)=>ch.sends=previous[i].sends)
-  choose();showPattern();buildMixer();save()
+  choose();requestSection(pattern<8||pattern>=liveStart?8:pattern,mainPart);buildMixer()
  }
  switches()
 }

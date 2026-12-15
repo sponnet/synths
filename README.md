@@ -91,11 +91,22 @@ The [sound guide](Luisterkaart.md) lists all 156 expansion sounds by bank and ke
 
 Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full mix. Open **PQ-4 · Four-band EQ** and try Hollow, Bark, or Bite while the loop plays.
 
+### Live arrangements
+
+Pick an **Arrangement** to open its main groove and 15 related sections. Each section is eight bars. The main groove repeats the first three bars in bars five through seven so the turnaround falls in bar eight. **Original loop** opens the earlier pattern, including any edits imported from this browser. Jam still uses the original patterns.
+
+- **Loop** repeats the current section. While playing, select a different row or arrangement to queue it for the next eight-bar boundary. The last choice wins. **Cancel queue** keeps the current loop. The editor shows your selection while **Playing** identifies the audible section. Switching arrangements live keeps the tempo and kit steady.
+- **Track** starts with the first checked row, skips unchecked rows and stops after the last checked row. Use **All** or **None** to build a shorter set. With all 16 rows checked you get 128 bars. During playback you can change the remaining checkboxes.
+- **Randomize** changes only its own section. You can edit the variation in the grid, undo it or restore the factory section with **Reset section**. Both WAV buttons export the section in the editor.
+- This branch saves the arrangement checkboxes, section edits and instrument settings separately from the original FAULT session. The first visit copies existing FAULT settings from the same browser origin. MIDI mappings remain shared.
+
+Run `node tests/arrangements.cjs` to check all factory arrangements and their variations.
+
 ### Sequencer
 
 Choose any of 23 kits and 50 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 35 Live patterns at 130, 148, 150, 155, 163, 165, 170 BPM.
 
-In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting a pattern changes the internal tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
+In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting an arrangement while stopped loads its original tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
 
 | Action | Control |
 |---|---|
@@ -107,11 +118,11 @@ In **Live**, choose a pattern and click **Load … kit** to pair it with the sug
 | Toggle an accent | Shift-click |
 | Toggle a soft hit | Right-click |
 | Audition or mute a track | Track name or M |
-| Edit a phrase | Copy, Paste, Clear bar, Undo, or Reset pattern |
+| Edit a phrase | Copy, Paste, Clear bar, Undo, or Reset section |
 
 FAULT saves pattern edits, kit settings, mutes, tempo, and mixer settings locally.
 
-**Reset to defaults** in the header stops playback and clears all saved FAULT settings, including MIDI mappings, after confirmation. To restore only the current pattern, use **Reset** in the sequencer.
+**Reset to defaults** stops playback and clears this experiment’s settings and the shared MIDI mappings after confirmation.
 
 ### Parallel mixer
 
@@ -150,6 +161,6 @@ If the clock stops arriving, playback pauses. Restart transport on the source. U
 | Gallery and shared styling | `index.html`, `studio.css`, `fault-logo.svg` |
 | Shared Jam transport and pairings | `jam.html`, `jam.css`, `jam.js` |
 | STRATA interface and synthesis | `strata.html`, `style.css`, `app.js`, `engine.js`, `expansion.js`, `twist.js` |
-| FAULT interface and synthesis | `fault.html`, `fault.css`, `fault.js`, `drums.js` |
+| FAULT interface and synthesis | `fault.html`, `fault.css`, `fault.js`, `drums.js`, `arrangements.js` |
 | FAULT mixer, metering, and MIDI | `mixer.js`, `meter.js`, `midi.js` |
 | Optional synthesized examples | [patterns](patterns/) |

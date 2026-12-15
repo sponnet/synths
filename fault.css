@@ -122,3 +122,42 @@ summary{cursor:pointer}
 #mapping button.hit{background:#44453c}
 #mapping button[aria-pressed=true]{border-color:var(--tone)}
 #bpm:disabled{color:#8ee4c5;opacity:1;cursor:default}
+
+/* Live arrangement and section editor */
+#arranger{--green:#87e8c7}
+#patterns{max-width:100%}
+.modes{display:flex;gap:4px;padding:3px;background:#111210;border-radius:8px}
+.modes button{min-width:76px;background:none;border-color:transparent}
+.modes button[aria-pressed=true]{background:var(--ink);color:#171410;font-weight:700}
+.readout{margin:14px 0 17px;border-block:1px solid var(--edge);padding:11px 0;min-height:50px}
+#now{font-size:14px}
+#upNext{font:12px var(--mono);color:var(--green)}
+#cancel,#original,.part button{font-size:12px;padding:5px 8px}
+.workbench{display:grid;grid-template-columns:minmax(320px, .94fr) minmax(0,2fr);gap:22px}
+.editor{min-width:0}
+#parts{margin:9px 0;display:grid;gap:3px}
+.part{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:5px;align-items:center}
+.part input{margin:0;accent-color:var(--green);height:15px;width:15px}
+.part .launch{display:grid;grid-template-columns:93px minmax(0,1fr);align-items:center;text-align:left;background:#121311;height:32px;gap:4px}
+.launch canvas{margin:0;height:18px}
+.part .shuffle{color:#c3c4be;height:32px;font-size:11px}
+.part .shuffle:hover{color:white}
+.part .launch[aria-pressed=true]{background:#35261f}
+#arranger .sounding{border-color:var(--ink);box-shadow:inset 3px 0 var(--ink)}
+#arranger .queued{color:var(--green);border-color:var(--green);background:#193029}
+#original{width:100%}
+#hint{line-height:1.6;color:var(--dim)}
+#arranger #grid{grid-template-columns:104px repeat(16,minmax(18px,1fr));min-width:530px;gap:5px}
+#arranger .track button{padding:5px}
+#arranger #bars button{padding:6px}
+@media(max-width:1000px){
+ .workbench{grid-template-columns:minmax(0,1fr)}
+ #parts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+ #arranger #bars{grid-template-columns:repeat(8,1fr)}
+}
+@media(max-width:710px){
+ #parts{grid-template-columns:1fr}
+ #arranger #bars{grid-template-columns:repeat(4,1fr)}
+ #arranger .part button{height:36px}
+ #arranger #grid{min-width:650px}
+}
