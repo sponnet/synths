@@ -16,11 +16,27 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [Studio on localhost](http://127.0.0.1:8000/) and keep the server running. Press Ctrl+C in the terminal to stop it. Use the same browser profile and address each time to keep access to locally saved settings. Opening a file directly and using localhost can give you separate storage.
 
+## Jam
+
+[Open Jam](https://sponnet-synths.netlify.app/jam) to play STRATA and FAULT on one clock. Choose a pairing and press **Play**. Both instruments repeat eight bars together. Each pairing selects the matching kit and tempo.
+
+| STRATA scene | FAULT pattern | Kit | BPM |
+|---|---|---|---:|
+| Choir Collapse | Hollow climb | Cavity | 155 |
+| Bent Parade | Pressure roll | Bellows | 163 |
+| Electric Choir | Arc drive | Rectifier | 165 |
+| Cable Tension | Dome pulse | Dome | 170 |
+| Last Resonance | Final release | Rectifier | 170 |
+
+Change the scene, drum pattern or kit independently to keep your current tempo. A new combination can take a moment to render. The current loop keeps playing until the new one is ready, then both restart at bar one on the next downbeat. The bar counter shows the playing loop.
+
+The two level sliders and mute buttons work immediately. Play the pads over the loop or audition them while stopped. **Escape** stops both loops and pad tails. Jam uses factory sounds and leaves your saved instrument settings untouched.
+
 ## STRATA
 
 For a first listen, select **Water** and press **Autoplay**. Turn **Density** down for more space between sounds. Try **New seed** for a different arrangement or **Freeze 8** to repeat the first eight bars.
 
-- **Sound bank** contains 168 one-shots across Core, Echoes, Ritual, Transmission, Cuts, Industrial, Industrial II, Caustic, Undercroft, Ricochet, Formants, Aviary, Foundry, and Suspension. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
+- **Sound bank** contains 168 one-shots across Core, Echoes, Ritual, Transmission, Cuts, Industrial, Industrial II, Caustic, Undercroft, Ricochet, Formants, Aviary, Foundry, and Suspension. The banks are arranged in two rows of seven. On narrow screens, scroll the bank strip sideways. Use the displayed keys `A S D F G H J K L Z X C` to play the 12 pads in the selected bank.
 - **One-shot** lets you adjust pitch, duration, envelope, bend, color, texture, motion, character, level, pan, echo, and space. Click the waveform to replay the sound. **Randomize** changes its synthesis controls. **Reset** restores the default voice.
 - **Layers** lets you enable Atmosphere, Organic, Particles, and Events independently. Click a sound name to include or exclude it and use the slider to set the layer volume.
 - **Autoplay** provides density, variation, filtering, stereo width, timing, ducking, movement, and reverb controls. Set **Transpose** in semitones. Use **+ Save** to store a named preset in this browser.
@@ -132,6 +148,7 @@ If the clock stops arriving, playback pauses. Restart transport on the source. U
 | Area | Files |
 |---|---|
 | Gallery and shared styling | `index.html`, `studio.css`, `fault-logo.svg` |
+| Shared Jam transport and pairings | `jam.html`, `jam.css`, `jam.js` |
 | STRATA interface and synthesis | `strata.html`, `style.css`, `app.js`, `engine.js`, `expansion.js`, `twist.js` |
 | FAULT interface and synthesis | `fault.html`, `fault.css`, `fault.js`, `drums.js` |
 | FAULT mixer, metering, and MIDI | `mixer.js`, `meter.js`, `midi.js` |

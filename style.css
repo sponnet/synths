@@ -55,8 +55,9 @@ audio{display:block;height:32px;width:320px;margin-top:4px}
 .toggle:not(.active):before{content:'○'}
 #layers>div:has(.toggle:not(.active)) .chip{opacity:.42}
 #pads button[hidden]{display:none}
-#sections{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
-#sections button{flex:1;padding:6px;font-size:12px}
+#sections{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}
+#sections button{min-width:0;padding:7px 1px;font-size:clamp(10px,1vw,12px);overflow-wrap:anywhere}
+@media(max-width:620px){#sections{grid-template-columns:repeat(7,minmax(84px,1fr));overflow-x:auto;padding-bottom:5px}}
 #pads{margin-top:10px}
 #pads button{min-width:0;padding:9px 6px;font-size:12px;gap:2px}
 #pads canvas{min-width:0}

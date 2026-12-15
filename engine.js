@@ -1,4 +1,5 @@
 const names='Stone Chirp Bubble Alien Ghost Metal Drop Cricket Machine Breath Zap Mist'.split(' ')
+const titles=['Mineral Drift','Alien Rainforest','Subterranean','Biomechanical','Digital Swamp','Dark Ritual','Micro Universe',...scenes.map(scene=>scene[0])]
 const keys='ASDFGHJKLZX C'.replace(' ','')
 const groups=[[4,9,11],[1,2,6],[0,5,7,8],[3,10]]
 const labels=['Atmosphere','Organic','Particles','Events']

@@ -12,7 +12,7 @@ const initialMix=()=>({
 const channelNames=['Dry','Body','PQ-4','Rasp']
 const channelInfo=['Dry drums','Tube · low harmonics','EQ + overdrive','Hard clip · bright rasp']
 const band=(i,x)=>Math.round([0,240,470,760][i]*2**(x/60))
-function createMixer(ctx,mix,bpm){
+function createMixer(ctx,mix,bpm,dest=ctx.destination){
  const gain=value=>{const g=ctx.createGain();g.gain.value=value;return g}
  function filter(type,freq,q=.707){
   const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=freq;n.Q.value=q;return n
@@ -82,7 +82,7 @@ function createMixer(ctx,mix,bpm){
   if(amplitude<=knee)return 8*x
   return Math.sign(x)*(knee+(ceiling-knee)*Math.tanh((amplitude-knee)/(ceiling-knee)))
  })
- out.connect(compressor).connect(trim).connect(headroom).connect(limiter).connect(ctx.destination)
+ out.connect(compressor).connect(trim).connect(headroom).connect(limiter).connect(dest)
  const meters=[]
  if(ctx instanceof AudioContext){
   const split=ctx.createChannelSplitter(2)

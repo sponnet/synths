@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jam — Studio</title>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="jam.css">
+<body>
+<header><a class="logo" href="index.html">◩ &nbsp; STUDIO</a><nav><a href="strata.html">STRATA ↗</a><a href="fault.html">FAULT ↗</a></nav></header>
+<main>
+<div class="row heading"><h1>Jam<span>.</span></h1><small>STRATA + FAULT &nbsp; / &nbsp; 8 BARS</small></div>
+<section class="deck">
+<div class="row transport">
+<button id="play">▶ Play</button>
+<label>BPM <input id="tempo" type="number" min="60" max="220" value="155"></label>
+<output id="status" role="status">Ready</output>
+<output id="position">01 / 08</output>
+</div>
+<div id="timeline" aria-hidden="true"></div>
+</section>
+<h2>Pairings</h2>
+<div id="pairs"></div>
+<div class="channels">
+<section class="deck strata">
+<div class="row"><strong>STRATA</strong><button id="sMute" aria-pressed="false">Mute</button></div>
+<label>Scene<select id="scene"></select></label>
+<canvas id="sScope" width="1000" height="128" aria-hidden="true"></canvas>
+<label>Level<input id="sLevel" type="range" min="0" max="100" value="84"><output id="sValue"></output></label>
+<h2>Scene pads</h2><div class="pads" id="sPads"></div>
+</section>
+<section class="deck fault">
+<div class="row"><img class="fault-logo" src="fault-logo.svg" alt="FAULT"><button id="fMute" aria-pressed="false">Mute</button></div>
+<div class="choices"><label>Pattern<select id="pattern"></select></label><label>Kit<select id="kit"></select></label></div>
+<canvas id="fScope" width="1000" height="128" aria-hidden="true"></canvas>
+<label>Level<input id="fLevel" type="range" min="0" max="100" value="72"><output id="fValue"></output></label>
+<h2>Drum pads</h2><div class="pads" id="fPads"></div>
+</section>
+</div>
+<p class="note">Play pads over the loop. Changes to the pairing, tempo or instruments start on the next bar once ready. Space toggles playback. Escape stops all sounds.</p>
+</main>
+<footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
+<script src="expansion.js"></script><script src="twist.js"></script><script src="engine.js"></script>
+<script src="drums.js"></script><script src="mixer.js"></script><script src="jam.js"></script>
+</body></html>

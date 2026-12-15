@@ -1,5 +1,4 @@
 const $=id=>document.getElementById(id)
-const titles=['Mineral Drift','Alien Rainforest','Subterranean','Biomechanical','Digital Swamp','Dark Ritual','Micro Universe',...scenes.map(scene=>scene[0])]
 let page=0
 let saved=[]
 try{saved=JSON.parse(localStorage.getItem('strata-v1')||'[]')}catch{}

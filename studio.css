@@ -25,3 +25,7 @@ header .fault-logo{height:30px}
 .home>footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--edge);text-align:right}
 .repo{display:inline-block;padding:6px 0;white-space:nowrap;font-size:12px}
 .repo:hover,.repo:focus-visible{color:var(--ink)}
+.jamlink{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;margin-top:22px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(110deg,#19312a,#1a1b19 45%,#352319);font:11px var(--mono);letter-spacing:.6px}
+.jamlink b{font:800 30px Arial,sans-serif;letter-spacing:-1px;white-space:nowrap}
+.jamlink b span{color:#87e8c7;font-weight:400}
+.jamlink:hover{border-color:#87e8c7}

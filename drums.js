@@ -1,6 +1,6 @@
 const tracks=['Kick','Rumble','Snare','Hat','Clang','Tom']
 const tones=['#ff794e','#fcad55','#f0cd76','#a2d4b0','#86bddb','#bd9ee4']
-const macros=['Tune','Punch','Decay','Body','Texture','Rumble']
+const drumMacros=['Tune','Punch','Decay','Body','Texture','Rumble']
 // Parameters, pitch fall time, modulation ratio, snare pitch, hat length.
 const kits=[
  ['Basalt','Deep · saturated',[50,74,63,59,18,53],.047,2.03,179,.068],

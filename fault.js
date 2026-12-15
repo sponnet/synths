@@ -129,7 +129,7 @@ function choose(){
  prepare()
  Array.from($('kits').children).forEach((el,k)=>el.setAttribute('aria-pressed',kit===k))
  $('params').replaceChildren()
- macros.forEach((name,j)=>{
+ drumMacros.forEach((name,j)=>{
   const label=document.createElement('label')
   label.innerHTML=name+'<output></output><input type="range" min="0" max="100">'
   const input=label.lastChild,value=label.querySelector('output')
