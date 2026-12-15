@@ -151,7 +151,7 @@ function rack(c,s,dest=c.destination){
   const src=c.createBufferSource(),pan=c.createStereoPanner()
   src.buffer=buf;pan.pan.value=clamp(a[9]/100)*2-1
   src.connect(gain(amp*a[8]/100)).connect(pan)
-  pan.connect([60,61,62,72,74,77,78,81,84,85,92,96,97,105,106,108,119,120,121,129,131].includes(id)?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
+  pan.connect([60,61,62,72,74,77,78,81,84,85,92,96,97,105,106,108,119,120,121,129,131,132,134,144,146,153,156,167].includes(id)?lowBus:bus);pan.connect(gain(a[10]/100)).connect(echo);pan.connect(gain(a[11]/100)).connect(room)
   src.start(t)
   return src
  }

@@ -47,7 +47,7 @@ Select a pad and choose an effect. **Mental cut** chops the attack into triplets
 
 In **Brass Fragments**, **Backspin** reverses alternate slices. **Brass steps** repeats the cut at the root, a fifth up, a fourth down and an octave up. Select **Scatter** to return to randomized pitch.
 
-**Glass climb** cycles through eight slices of a minor seventh arpeggio. Try it on Signal in **Glass Stair** over FAULT’s **Stair return**.
+**Glass climb** repeats one slice as an eight-note minor seventh arpeggio. Try it on Signal in **Glass Stair** over FAULT’s **Stair return**.
 
 **Arc light** uses **Ring + LP** to multiply the pad by a sine wave before low-pass filtering. Cutoff tunes the sine and Sweep moves it. Try **Electric Choir** above **Arc drive** at 165 BPM.
 
@@ -58,6 +58,8 @@ In **Brass Fragments**, **Backspin** reverses alternate slices. **Brass steps** 
 **Long hull** gives low horns a longer feedback tail. Use **Fog Warning** between repeats of **Beacon fall**.
 
 **Gear shift** doubles the repeat speed in the second half of a four-step cycle. Try it on Links in **Signal Rush** with **Gear train**.
+
+For an ending, start **Last Resonance** and **Final release** together at 170 BPM. Stop FAULT after the seventh bar’s downbeat and leave the final bar for STRATA.
 
 Use the wet mix to retain the original attack. **Vary** changes the settings for this pad. Compare with the power button, or use **Clear FX** to remove the insert. Changes apply on the next trigger, before Echo and Space. Saved presets retain the settings and WAV renders include the processing.
 
@@ -75,7 +77,7 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 
 ### Sequencer
 
-Choose any of 23 kits and 49 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 34 Live patterns at 130, 148, 150, 155, 163, 165, 170 BPM.
+Choose any of 23 kits and 50 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 35 Live patterns at 130, 148, 150, 155, 163, 165, 170 BPM.
 
 In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting a pattern changes the internal tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
 

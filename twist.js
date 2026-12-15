@@ -63,8 +63,10 @@ function twistShot(input,patch,bpm,sr,seed){
   if(stutter){
    const sub=Math.floor(k/size)
    const double=patch.mode==='Double'&&sub%4>=2
-   const span=double?Math.floor(size/2):size
-   const offset=k%size%span
+   const position=k%size,half=Math.floor(size/2)
+   const second=double&&position>=half
+   const span=double?(second?size-half:half):size
+   const offset=second?position-half:position
    if(!offset){
     const climb=patch.mode==='Climb'
     if(sub%(climb?8:4)===0)slice=Math.min(k,Math.max(0,input.length-size*2))
