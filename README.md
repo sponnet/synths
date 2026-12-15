@@ -37,6 +37,8 @@ For a dark industrial backing, select **Steelworks** and press **Autoplay**. Try
 
 **Foundry** adds 12 brass and valve sounds. Pair **Valve Room** with **Valve march** at 163 BPM. Switch to **Bent Parade** and **Pressure roll** for a denser second phrase.
 
+Use **Chain drive** with Ratchet, then **Coast down** to expose the individual metallic hits. **Freight Yard** adds reversed rail friction and a slowly falling squeal.
+
 ### Twist
 
 Select a pad and choose an effect. **Mental cut** chops the attack into triplets. Change the rate to 1/32 and raise Warp for more pitch scatter. **Hollow wire** feeds a short resonator into a longer feedback loop. Try it on Marbles. **Tunnel bend** darkens a sustained tone. Sweep below 50 closes the filter, above 50 opens it. Drive adds grit before the filter.
@@ -61,7 +63,7 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 
 ### Sequencer
 
-Choose any of 19 kits and 40 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 25 Live patterns at 130, 148, 155, 163 BPM.
+Choose any of 20 kits and 42 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 27 Live patterns at 130, 148, 155, 163 BPM.
 
 In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting a pattern changes the internal tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
 
