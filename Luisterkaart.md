@@ -4,6 +4,18 @@ Select a bank and press the listed key to play a sound. Press **Escape** to stop
 
 | Bank | Key | Pad | Sound |
 |---|---|---|---|
+| Suspension | A | Gantry | A suspended steel beam humming in uneven modes |
+| Suspension | S | Halo | Thin bowed glass with drifting upper partials |
+| Suspension | D | Cable | Two tense strands bending slowly apart |
+| Suspension | F | Bow | An uneven bow stroke rising into a whine |
+| Suspension | G | Rub | A damped scrape with a falling pitch |
+| Suspension | H | Rim | A singing rim interrupted by finger pressure |
+| Suspension | J | Pip | A tiny glass bead strike |
+| Suspension | K | Tube | A hollow pipe returning a second knock |
+| Suspension | L | Links | Loose metal contacts in a shrinking arc |
+| Suspension | Z | Stress | Increasing bow pressure breaking into a high ring |
+| Suspension | X | Fracture | A brittle hit that splits into drifting tones |
+| Suspension | C | Bell drop | A deep bell sinking through a long metallic tail |
 | Foundry | A | Fog bank | Two detuned horns beating over a sub tone |
 | Foundry | S | Parade | A brass fifth rising through a narrow filter |
 | Foundry | D | Chimney | A slowly buckling column of air |

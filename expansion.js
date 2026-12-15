@@ -148,9 +148,21 @@ const expansion=[
  ['Tongue',2,314,0.65,6,56,0.52,'A hard triple attack with a clipped tail'],
  ['Bellow',3,110,1.94,15,37,0.62,'An overblown low horn bending down'],
  ['Signal',3,369,0.91,9,52,0.52,'Two sharply accented alarm notes'],
- ['Tearout',3,132,1.44,12,43,0.57,'Brass splitting into a saturated octave']
+ ['Tearout',3,132,1.44,12,43,0.57,'Brass splitting into a saturated octave'],
+ ['Gantry',0,62,6.1,45,47,0.68,'A suspended steel beam humming in uneven modes'],
+ ['Halo',0,366,5.6,49,54,0.52,'Thin bowed glass with drifting upper partials'],
+ ['Cable',0,143,4.7,40,41,0.63,'Two tense strands bending slowly apart'],
+ ['Bow',1,315,2.1,30,61,0.56,'An uneven bow stroke rising into a whine'],
+ ['Rub',1,198,1.3,17,38,0.56,'A damped scrape with a falling pitch'],
+ ['Rim',1,481,1.67,30,55,0.52,'A singing rim interrupted by finger pressure'],
+ ['Pip',2,745,0.37,4,50,0.46,'A tiny glass bead strike'],
+ ['Tube',2,217,0.73,3,44,0.58,'A hollow pipe returning a second knock'],
+ ['Links',2,429,1.32,5,54,0.48,'Loose metal contacts in a shrinking arc'],
+ ['Stress',3,153,2.48,18,64,0.55,'Increasing bow pressure breaking into a high ring'],
+ ['Fracture',3,297,1.85,4,42,0.53,'A brittle hit that splits into drifting tones'],
+ ['Bell drop',3,106,3.8,5,33,0.63,'A deep bell sinking through a long metallic tail']
 ]
-const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II','Caustic','Undercroft','Ricochet','Formants','Aviary','Foundry']
+const sections=['Core','Echoes','Ritual','Transmission','Cuts','Industrial','Industrial II','Caustic','Undercroft','Ricochet','Formants','Aviary','Foundry','Suspension']
 const scenes=[
  ['Opening',[[12,15,16],[14,1],[13,0],[17]],36,64],
  ['Fracture',[[16],[18,22],[19,20,21,24],[23]],54,43],
@@ -185,7 +197,9 @@ const scenes=[
  ['Freight Yard',[[72],[65,75],[69,82],[80]],23,55,3435,163,{'65':'Backspin','69':'Hollow wire','80':'Tape dive'}],
  ['Electric Choir',[[122,146],[148],[150],[154]],36,39,4032,165,{'122':'Arc light','148':'Hollow wire','154':'Backspin'}],
  ['Rubber Language',[[108],[136,137],[139],[141]],45,36,4338,165,{'108':'Rubber jaw','136':'Rubber jaw','141':'Arc light'}],
- ['Slow Signal',[[146],[125],[150],[154]],24,51,3177,150,{'146':'Bare steel','154':'Tape dive'}]
+ ['Slow Signal',[[146],[125],[150],[154]],24,51,3177,150,{'146':'Bare steel','154':'Tape dive'}],
+ ['Hanging Glass',[[157],[159,161],[162],[166]],26,39,8976,170],
+ ['Cable Tension',[[156,158],[160],[163,164],[165,167]],31,56,3717,170,{'158':'Arc light','163':'Hollow wire','165':'Backspin'}]
 ]
 function expandedVoice(i){
  const [,l,,,shape,bend]=expansion[i-12]
@@ -196,6 +210,7 @@ function expandedVoice(i){
 }
 // Each voice owns its phases, resonators and seeded random stream.
 function expandedSound(i,values,seed,sr){
+ if(i>=156)return suspendedShot(i,values,seed,sr)
  if(i>=144)return hornShot(i,values,seed,sr)
  if(i>=132)return aviaryShot(i,values,seed,sr)
  if(i>=120)return formantShot(i,values,seed,sr)
@@ -727,6 +742,47 @@ function hornShot(i,values,seed,sr){
   const x=buzz*.52+bell(buzz,f*(2+open*4+char),4)+tube(lip,f*2,7)*.43
   lp+=(1-Math.exp(-step*(260+color*3700+open*1800)))*(x-lp)
   out[k]=lp*env*Math.min(1,t/(.001+shape**3*.44),(dur-t)/.021)
+  peak=Math.max(peak,Math.abs(out[k]))
+ }
+ for(let k=0;k<out.length;k++)out[k]*=.54/peak
+ return out
+}
+
+// Four inharmonic modes with separate decay times, excited by a bow or short impacts.
+function suspendedShot(i,values,seed,sr){
+ const [pitch,len,shape,bend,color,grain,motion,char]=values.map(v=>v/100)
+ const [,,hz,seconds]=expansion[i-12],dur=seconds*2**((len-.5)*3)
+ const out=new Float32Array(Math.ceil(dur*sr)),rand=rng(seed),step=tau/sr
+ const root=hz*2**((pitch-.5)*4),air=resonator(sr),phase=rand()*tau
+ const modes=[1,1.005+char*.022,1.45+char*.78,2.52+color*2.35]
+ const levels=[1,.52,.7*color,.49*color],phases=[0,phase,0,0]
+ let peak=.001
+ for(let k=0;k<out.length;k++){
+  const t=k/sr,u=t/dur,a=sin(Math.PI*u),w=sin(phase+t*(4+motion*13))
+  let slide=1,env=a,age=0,split=.005,bow=.33
+  switch(i){
+   case 156:env*=.75+.25*w;break
+   case 157:split=.026*a;bow=.12;break
+   case 158:split=.13*u;break
+   case 159:slide=.84+.4*u;bow=1.5;break
+   case 160:slide=1.5-.79*u;bow=3;env*=1-u;break
+   case 161:env*=.16+.84*w*w;break
+   case 162:age=u;env=Math.exp(-6*u);break
+   case 163:age=u<.37?u:u-.37;env=Math.exp(-10*age)*(1-u);break
+   case 164:age=(u+u*u)*(2+Math.floor(motion*4))%1;env=Math.exp(-6*age)*(1-u);break
+   case 165:slide=.83+.74*u*u;bow=2*(1-u);split=.2*u;break
+   case 166:age=u;env=Math.exp(-3*u);split=.19*u;bow=2;break
+   case 167:age=u;env=Math.exp(-2*u);slide=1.26-.57*u;break
+  }
+  if(i===163||i===164)env*=Math.min(1,age*240)
+  const f=root*slide*2**((bend-.5)*2*(u-.5)+.013*motion*w)
+  let x=0
+  for(let m=0;m<4;m++){
+   phases[m]+=step*f*modes[m]*(1+split*m*.33)
+   x+=levels[m]*sin(phases[m]+grain*.33*sin(phases[0]*2))*Math.exp(-age*m*1.7)
+  }
+  x+=bow*grain*air(rand()*2-1,f*3,11)*6
+  out[k]=x*env*Math.min(1,t/(.0005+shape**3*.44),(dur-t)/.032)
   peak=Math.max(peak,Math.abs(out[k]))
  }
  for(let k=0;k<out.length;k++)out[k]*=.54/peak
