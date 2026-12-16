@@ -9,7 +9,7 @@ const node=()=>({connect(){return this},gain:{},pan:{},start(t){hits.push(t)},st
 const context={state:'running',currentTime:0,createGain:node,createStereoPanner:node,createBufferSource:node}
 const buttons={play:{},stop:{},empty:{setAttribute(){}},fill:{setAttribute(){}}}
 const sandbox={
- EventTarget,CustomEvent,performance,context,velocity:[0,.2,.6,1],spread:[0],
+ Event,EventTarget,CustomEvent,performance,context,velocity:[0,.2,.6,1],spread:[0],
  buffers:[{}],graph:{inputs:[{}],dispose(){}},patterns:[[[3,3,3]]],pattern:0,muted:[false],
  bpm:150,index:0,current:-1,queue:[],playing:false,externalClock:false,follow:false,
  page:0,midiPhase:0,$:id=>buttons[id],setInterval(){},showStatus(){},position(){},paint(){}

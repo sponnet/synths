@@ -68,6 +68,10 @@ function renderSlice(slice){
  const {step,half,time,rows,origin}=slice
  const trigger=slice.trigger={...origin}
  const hit=(lane,v)=>slice.sources.push(sound(lane,v,time,undefined,trigger))
+ visitHits(rows,step,half,hit)
+}
+// The editor and the audio scheduler share both halves of each sixteenth.
+function visitHits(rows,step,half,hit){
  const beat=step%4,pos=step%16
  if(modifier==='empty'){
   // Sparse offbeats, then short 32nd-note rattles leading into the downbeat.
@@ -96,7 +100,6 @@ function refreshModifier(){
  if(mode===modifier)return
  modifier=mode
  for(const name of ['empty','fill'])$(name).setAttribute('aria-pressed',mode===name)
- if(!playing)return
  const now=context.currentTime
  for(const slice of upcoming){
   if(slice.time<=now)continue
@@ -105,6 +108,7 @@ function refreshModifier(){
   slice.sources=[]
   renderSlice(slice)
  }
+ transportEvents.dispatchEvent(new Event('modifier'))
 }
 function playStep(step,time,clockTime){
  if(step===0&&pending!==null){
@@ -326,15 +330,35 @@ function paint(){
    }
   })
  })
+ paintCells()
+ position()
+}
+transportEvents.addEventListener('modifier',paintCells)
+function paintCells(){
+ const rows=patterns[pattern]
+ grid.classList.toggle('variation',!!modifier)
  cells.forEach((row,r)=>{
   muteButtons[r].setAttribute('aria-pressed',muted[r])
   row.forEach((el,i)=>{
    const v=rows[r][page*16+i]
+   if(el.firstChild)el.replaceChildren()
    el.dataset.v=v;el.classList.toggle('muted',muted[r])
    el.setAttribute('aria-label',tracks[r]+' '+(i+1)+' '+['off','soft','on','accent'][v])
   })
  })
- position()
+ if(!modifier)return
+ for(let i=0;i<16;i++){
+  for(const half of [0,1]){
+   visitHits(rows,page*16+i,half,(r,v)=>{
+    const el=cells[r][i]
+    const mark=document.createElement('span')
+    mark.className=half?'late':'early'
+    mark.dataset.level=v
+    el.append(mark)
+    el.setAttribute('aria-label',el.getAttribute('aria-label')+', live hit '+(half?'second':'first')+' half')
+   })
+  }
+ }
 }
 $('copy').onclick=()=>{clip=patterns[pattern].map(row=>row.slice(page*16,page*16+16));$('paste').disabled=false;$('status').textContent='Bar copied'}
 function changeBar(data){

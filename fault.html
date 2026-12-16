@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FAULT — Drum synth</title>
 <link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="fault.css?v=4">
+<link rel="stylesheet" href="fault.css?v=5">
 <body>
 <header>
 <div class="row"><a href="index.html">← Studio</a><a href="jam.html">Jam ↗</a><h1><img class="fault-logo" src="fault-logo.svg" alt="FAULT"></h1><small>DRUM SYNTH</small></div>
@@ -32,17 +32,18 @@
 <section id="sequencer">
 <div class="row"><h2>01 &nbsp; Tracks</h2><b id="now"></b><span id="upNext" role="status"></span>
 <button id="cancel" hidden>Cancel queue</button><span class="grow"></span>
-<div id="holds" role="group" aria-label="Hold for a live variation">
- <small>Hold</small>
- <button id="empty" aria-pressed="false" aria-keyshortcuts="E" title="Hold E to cut kick and rumble and rattle the hats">Empty <kbd>E</kbd></button>
- <button id="fill" aria-pressed="false" aria-keyshortcuts="F" title="Hold F for a rolling drum fill">Fill <kbd>F</kbd></button>
-</div><button id="matchKit" hidden></button></div>
+<button id="matchKit" hidden></button></div>
 <div class="workbench">
 <div id="loops" aria-label="Eight-bar tracks"></div>
 <div class="editor">
 <div class="row sub"><h2 id="editing"></h2><span class="grow"></span><button id="follow" class="on">Follow</button><button id="reset">Reset loop</button></div>
 <nav id="bars"></nav>
-<div class="row sub"><b id="page"></b><span class="grow"></span><button id="copy">Copy</button><button id="paste" disabled>Paste</button><button id="clear">Clear bar</button><button id="undo" disabled>↶ Undo</button></div>
+<div class="row sub barTools"><b id="page"></b>
+<div id="holds" role="group" aria-label="Hold for a live variation">
+ <small>Hold</small>
+ <button id="empty" aria-pressed="false" aria-keyshortcuts="E" title="Hold E to cut kick and rumble and rattle the hats">Empty <kbd>E</kbd></button>
+ <button id="fill" aria-pressed="false" aria-keyshortcuts="F" title="Hold F for a rolling drum fill">Fill <kbd>F</kbd></button>
+</div><span class="grow"></span><button id="copy">Copy</button><button id="paste" disabled>Paste</button><button id="clear">Clear bar</button><button id="undo" disabled>↶ Undo</button></div>
 <div class="scroll"><div id="grid"></div></div>
 <div class="row end"><span class="note">Click for a hit · Shift-click for an accent · Right-click for a soft hit</span><span class="grow"></span><span id="status" role="status" class="status"></span></div>
 <p class="note">Select a track during playback to queue it for the next eight bars. Tempo and kit stay locked while playing.</p>
@@ -81,5 +82,5 @@
 
 </main>
 <footer class="row"><span>8 BARS &nbsp; / &nbsp; 128 STEPS</span><span class="grow"></span>Space = play / pause &nbsp; · &nbsp; 1–8 = bar<a class="repo" href="https://github.com/sponnet/synths" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></footer>
-<script src="drums.js"></script><script src="loops.js"></script><script src="mixer.js?v=4"></script><script src="fault.js?v=4"></script>
-<script src="midi.js?v=4"></script><script src="meter.js?v=4"></script></body></html>
+<script src="drums.js"></script><script src="loops.js"></script><script src="mixer.js?v=5"></script><script src="fault.js?v=5"></script>
+<script src="midi.js?v=5"></script><script src="meter.js?v=5"></script></body></html>
