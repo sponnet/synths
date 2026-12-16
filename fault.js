@@ -56,19 +56,71 @@ function sound(r,level=3,time=context.currentTime,volume=velocity[level],trigger
  source.connect(gain).connect(pan).connect(graph.inputs[r])
  active.add(source);source.onended=()=>active.delete(source);source.start(time)
  transportEvents.dispatchEvent(new CustomEvent('hit',{detail:{time,trigger}}))
+ return source
 }
 let pending=null
 const number=i=>String(i+1).padStart(2,'0')
+// Keep only future subdivisions so a held modifier can replace scheduled
+// sources without moving the playhead or replaying a track change.
+const upcoming=[],held=new Map()
+let modifier=null
+function renderSlice(slice){
+ const {step,half,time,rows,origin}=slice
+ const trigger=slice.trigger={...origin}
+ const hit=(lane,v)=>slice.sources.push(sound(lane,v,time,undefined,trigger))
+ const beat=step%4,pos=step%16
+ if(modifier==='empty'){
+  // Sparse offbeats, then short 32nd-note rattles leading into the downbeat.
+  const hats=[0,0,1,0,3,1,2,0,0,0,1,0,2,0,1,1,0,0,1,0,3,1,2,1,0,0,1,1,3,2,1,0]
+  const v=hats[pos*2+half]
+  if(v)hit(3,v)
+  if(!half&&rows[4]?.[step]&&!muted[4])hit(4,1)
+  return
+ }
+ if(modifier==='fill'){
+  if(half){
+   if([3,6,10,12,13,14].includes(pos))hit(pos===6||pos===12?5:2,1)
+   return
+  }
+  // Anchor the roll to the loop's kick accents, opening space before beat one.
+  if(!muted[0]&&rows[0][step]&&beat===0)hit(0,rows[0][step])
+  const lanes=[5,2,2,5,2,3,5,2,5,5,2,3,2,5,2,2]
+  hit(lanes[pos],[2,1,2,2,3,1,2,1,3,2,2,2,3,2,2,3][pos])
+  if(beat===2)hit(3,2)
+  return
+ }
+ if(!half)rows.forEach((row,r)=>{if(row[step]&&!muted[r])hit(r,row[step])})
+}
+function refreshModifier(){
+ const mode=Array.from(held.values()).at(-1)??null
+ if(mode===modifier)return
+ modifier=mode
+ for(const name of ['empty','fill'])$(name).setAttribute('aria-pressed',mode===name)
+ if(!playing)return
+ const now=context.currentTime
+ for(const slice of upcoming){
+  if(slice.time<=now)continue
+  slice.trigger.cancelled=true
+  for(const src of slice.sources)src.stop()
+  slice.sources=[]
+  renderSlice(slice)
+ }
+}
 function playStep(step,time,clockTime){
- // Sequencer lookahead is intentional. Start the clock on the intended beat.
- const trigger=clockTime===undefined
-  ? {source:'Seq',at:performance.now()+1000*(time-context.currentTime)}
-  : {source:'Clock',at:clockTime}
  if(step===0&&pending!==null){
   pattern=pending;pending=null;page=0
   requestAnimationFrame(()=>{showPattern();save()})
  }
- patterns[pattern].forEach((row,r)=>{if(row[step]&&!muted[r])sound(r,row[step],time,undefined,trigger)})
+ const now=context.currentTime
+ while(upcoming.length&&upcoming[0].time<=now)upcoming.shift()
+ const at=clockTime??(performance.now()+1000*(time-now))
+ for(const half of [0,1]){
+  const offset=half*7.5/bpm
+  const origin={source:clockTime===undefined?'Seq':'Clock',at:at+offset*1000}
+  const slice={step,half,time:time+offset,rows:patterns[pattern],origin,sources:[]}
+  upcoming.push(slice)
+  renderSlice(slice)
+ }
 }
 function showStep(step){
  current=step
@@ -94,7 +146,8 @@ setInterval(tick,18)
 function pause(reset=false){
  if(playing)index=queue[0]?.step??index
  transportEvents.dispatchEvent(new CustomEvent('pause',{detail:reset}))
- playing=false;queue=[];current=-1;$('play').textContent='▶ Start'
+ playing=false;upcoming.length=0;held.clear();refreshModifier()
+ queue=[];current=-1;$('play').textContent='▶ Start'
  active.forEach(s=>s.stop())
  if(reset){pending=null;midiPhase=0;graph?.dispose();graph=null;index=0;page=0;paint()}
  position();showStatus()
@@ -309,8 +362,38 @@ async function download(dryOnly){
 }
 $('export').onclick=()=>download(false)
 $('dryExport').onclick=()=>download(true)
+function hold(id,mode){
+ if(!playing)return
+ held.set(id,mode)
+ refreshModifier()
+}
+function release(id){
+ if(held.delete(id))refreshModifier()
+}
+for(const mode of ['empty','fill']){
+ const button=$(mode)
+ button.onpointerdown=e=>{
+  if(e.button!==0)return
+  e.preventDefault()
+  button.setPointerCapture(e.pointerId)
+  hold(e.pointerId,mode)
+ }
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>release(e.pointerId)
+ button.oncontextmenu=e=>e.preventDefault()
+ button.onkeydown=e=>{
+  if(e.code==='Space'||e.code==='Enter'){
+   e.preventDefault();e.stopPropagation()
+   if(!e.repeat)hold(e.code,mode)
+  }
+ }
+}
+window.addEventListener('keyup',e=>release(e.code))
+function releaseAll(){held.clear();refreshModifier()}
+window.addEventListener('blur',releaseAll)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll()})
 window.onkeydown=e=>{
  if(e.repeat||e.metaKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return
+ if(!e.altKey&&(e.code==='KeyE'||e.code==='KeyF'))hold(e.code,e.code==='KeyE'?'empty':'fill')
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(/^[1-8]$/.test(e.key))selectBar(+e.key-1)
 }

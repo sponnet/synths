@@ -99,9 +99,13 @@ Choose one of 20 numbered eight-bar loops. Each button shows a six-lane preview 
 - During playback, a selection queues the next loop at the eight-bar boundary and keeps the current BPM and kit. Select another track to replace the queue or click **Cancel queue**.
 - Loop edits use separate browser storage. The former arrangement data remains in its previous storage key.
 
+Hold **Empty** or **Fill** during playback with a mouse, touch or keyboard. Release to return to the original groove at the current position. If you hold both, the most recently pressed wins. Temporary hats, snares and toms can sound even if their pattern lanes are muted, so you can perform over a kick-only loop. Mixer routing still applies. These gestures leave your mutes, queued track, edits and WAV exports unchanged.
+
 | Action | Control |
 |---|---|
 | Play or pause | Space |
+| Empty the low end and rattle the hats | Hold Empty or E |
+| Play a snare and tom roll | Hold Fill or F |
 | Stop and return to bar one | Square stop button |
 | Edit a bar | Click its thumbnail or press 1–8 |
 | Keep the playing bar visible | Follow |

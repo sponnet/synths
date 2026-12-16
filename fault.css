@@ -1,4 +1,11 @@
 header{flex-wrap:wrap}
+#holds{display:flex;align-items:center;gap:7px;user-select:none;-webkit-user-select:none}
+#holds small{text-transform:uppercase}
+#holds button{color:var(--pad);border-color:color-mix(in srgb,var(--pad) 50%,transparent);touch-action:none;-webkit-touch-callout:none;min-height:40px;font-weight:650}
+#empty{--pad:#87e8c7}
+#fill{--pad:#ff905d}
+#holds kbd{font:11px var(--mono);border:1px solid currentColor;padding:1px 4px;margin-left:4px;border-radius:4px;opacity:.8}
+#holds button[aria-pressed=true]{background:var(--pad);color:#101210}
 h1{font-size:26px;letter-spacing:2px;margin:0 0 0 8px}
 header a{color:var(--dim);font-size:13px;border-right:1px solid var(--edge);padding-right:18px}
 button,input,select{font:inherit;font-weight:500;font-size:13px;color:inherit;background:#262725;border:1px solid #3b3d39;border-radius:6px;padding:8px 11px;cursor:pointer}

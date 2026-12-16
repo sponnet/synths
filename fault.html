@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FAULT — Drum synth</title>
 <link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="fault.css">
+<link rel="stylesheet" href="fault.css?v=4">
 <body>
 <header>
 <div class="row"><a href="index.html">← Studio</a><a href="jam.html">Jam ↗</a><h1><img class="fault-logo" src="fault-logo.svg" alt="FAULT"></h1><small>DRUM SYNTH</small></div>
@@ -31,7 +31,12 @@
 </section>
 <section id="sequencer">
 <div class="row"><h2>01 &nbsp; Tracks</h2><b id="now"></b><span id="upNext" role="status"></span>
-<button id="cancel" hidden>Cancel queue</button><span class="grow"></span><button id="matchKit" hidden></button></div>
+<button id="cancel" hidden>Cancel queue</button><span class="grow"></span>
+<div id="holds" role="group" aria-label="Hold for a live variation">
+ <small>Hold</small>
+ <button id="empty" aria-pressed="false" aria-keyshortcuts="E" title="Hold E to cut kick and rumble and rattle the hats">Empty <kbd>E</kbd></button>
+ <button id="fill" aria-pressed="false" aria-keyshortcuts="F" title="Hold F for a rolling drum fill">Fill <kbd>F</kbd></button>
+</div><button id="matchKit" hidden></button></div>
 <div class="workbench">
 <div id="loops" aria-label="Eight-bar tracks"></div>
 <div class="editor">
@@ -76,5 +81,5 @@
 
 </main>
 <footer class="row"><span>8 BARS &nbsp; / &nbsp; 128 STEPS</span><span class="grow"></span>Space = play / pause &nbsp; · &nbsp; 1–8 = bar<a class="repo" href="https://github.com/sponnet/synths" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></footer>
-<script src="drums.js"></script><script src="loops.js"></script><script src="mixer.js?v=3"></script><script src="fault.js?v=3"></script>
-<script src="midi.js?v=3"></script><script src="meter.js?v=3"></script></body></html>
+<script src="drums.js"></script><script src="loops.js"></script><script src="mixer.js?v=4"></script><script src="fault.js?v=4"></script>
+<script src="midi.js?v=4"></script><script src="meter.js?v=4"></script></body></html>

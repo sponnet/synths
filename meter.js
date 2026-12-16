@@ -26,6 +26,7 @@ function updateNoteClock(now){
  for(let i=pendingNotes.length-1;i>=0;i--){
   const note=pendingNotes[i]
   const {trigger,frame,estimate}=note
+  if(trigger.cancelled){pendingNotes.splice(i,1);continue}
   const timed=valid&&stamp.contextTime>=frame
   if(!timed&&now<trigger.at+estimate+(stamp?250:0))continue
   pendingNotes.splice(i,1)
