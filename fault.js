@@ -31,6 +31,8 @@ function remember(){
 let externalClock=false,internalTempo=160,midiPhase=0
 let context,buffers=[],samples=[],playing=false,next=0,index=0,current=-1,queue=[]
 const active=new Set()
+// Meters are optional observers. Missing or failing listeners must never stall tick().
+const transportEvents=new EventTarget()
 function prepare(){
  samples=tracks.map((_,r)=>drum(kit,settings[kit],r));buffers=[]
 }
@@ -53,7 +55,7 @@ function sound(r,level=3,time=context.currentTime,volume=velocity[level],trigger
  source.buffer=buffers[r];pan.pan.value=spread[r];gain.gain.value=volume
  source.connect(gain).connect(pan).connect(graph.inputs[r])
  active.add(source);source.onended=()=>active.delete(source);source.start(time)
- trackNote(time,trigger)
+ transportEvents.dispatchEvent(new CustomEvent('hit',{detail:{time,trigger}}))
 }
 let pending=null
 const number=i=>String(i+1).padStart(2,'0')
@@ -91,7 +93,7 @@ function tick(){
 setInterval(tick,18)
 function pause(reset=false){
  if(playing)index=queue[0]?.step??index
- clearNoteClock(reset)
+ transportEvents.dispatchEvent(new CustomEvent('pause',{detail:reset}))
  playing=false;queue=[];current=-1;$('play').textContent='▶ Start'
  active.forEach(s=>s.stop())
  if(reset){pending=null;midiPhase=0;graph?.dispose();graph=null;index=0;page=0;paint()}

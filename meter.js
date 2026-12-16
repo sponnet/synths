@@ -1,5 +1,7 @@
 // Match note times to device timestamps without counting animation-frame delay.
 const pendingNotes=[]
+transportEvents.addEventListener('hit',({detail})=>trackNote(detail.time,detail.trigger))
+transportEvents.addEventListener('pause',({detail})=>clearNoteClock(detail))
 function trackNote(time,trigger={source:'Preview',at:performance.now()}){
  if(pendingNotes.at(-1)?.trigger===trigger)return
  const now=performance.now(),current=context.currentTime
