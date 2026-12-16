@@ -1,3 +1,40 @@
+// Match note times to device timestamps without counting animation-frame delay.
+const pendingNotes=[]
+function trackNote(time,trigger={source:'Preview',at:performance.now()}){
+ if(pendingNotes.at(-1)?.trigger===trigger)return
+ const now=performance.now(),current=context.currentTime
+ const frame=Math.max(time,current)+compressorLookahead
+ const estimate=now-trigger.at+1000*(frame-current+(context.baseLatency||0)+(context.outputLatency||0))
+ if(pendingNotes.length>=128)pendingNotes.shift()
+ pendingNotes.push({trigger,frame,estimate})
+}
+function clearNoteClock(reset){
+ pendingNotes.length=0
+ if(reset){
+  $('noteSource').textContent=''
+  $('noteMs').textContent='— ms'
+ }
+}
+function updateNoteClock(now){
+ if(!pendingNotes.length||context.state!=='running')return
+ const stamp=context.getOutputTimestamp?.()
+ const valid=stamp?.contextTime>0&&stamp.performanceTime>0
+ let latest
+ // A live pad can sound before an already queued sequencer hit.
+ for(let i=pendingNotes.length-1;i>=0;i--){
+  const note=pendingNotes[i]
+  const {trigger,frame,estimate}=note
+  const timed=valid&&stamp.contextTime>=frame
+  if(!timed&&now<trigger.at+estimate+(stamp?250:0))continue
+  pendingNotes.splice(i,1)
+  const elapsed=timed?stamp.performanceTime+1000*(frame-stamp.contextTime)-trigger.at:estimate
+  if(!latest||frame>latest.frame)latest={frame,trigger,ms:elapsed>0?elapsed:estimate}
+ }
+ if(!latest)return
+ $('noteSource').textContent=latest.trigger.source
+ $('noteMs').textContent='≈'+latest.ms.toFixed(1)+' ms'
+}
+
 // Rectified average with 300 ms settling time. Peak markers hold for one second.
 const meterRows=Array.from(document.querySelectorAll('.meterline'),row=>({
  fill:row.querySelector('i'),marker:row.querySelector('em'),value:row.querySelector('output'),
@@ -12,6 +49,7 @@ function metering(now){
  if(now-previousFrame<28)return
  const dt=(now-previousFrame)/1000
  previousFrame=now
+ updateNoteClock(now)
  for(let c=0;c<2;c++){
   const row=meterRows[c]
   let sum=0,peak=0

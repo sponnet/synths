@@ -58,7 +58,12 @@
 <p class="note" id="ccHint" role="status">Connect MIDI IN, click Learn under a knob, then move your controller. Right-click a mapping to clear it.</p>
 </section>
 <section>
-<h2>05 &nbsp; Master</h2>
+<div class="row masterHead">
+ <h2>05 &nbsp; Master</h2>
+ <div id="latency" title="Estimated time from the last note to device output, including compressor lookahead.">
+  <span>Note → Out</span><span id="noteSource"></span><output id="noteMs" aria-live="off">— ms</output>
+ </div>
+</div>
 <div id="masterRack"></div>
 <aside id="meter" aria-label="Stereo VU meter after the limiter">
  <div class="meterhead"><b>VU</b><span>0 VU = −18 dBFS</span><span class="grow"></span><span>LIMIT −2.5 dBFS</span></div>

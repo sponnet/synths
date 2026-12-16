@@ -95,7 +95,7 @@ function clockPulse(time){
  if(!playing)return
  // 24 pulses per quarter, six pulses per sequencer step.
  if(midiPhase===0){
-  playStep(index,context.currentTime)
+  playStep(index,context.currentTime,time)
   showStep(index)
   index=(index+1)%128
  }
@@ -125,7 +125,7 @@ function receiveMidi(event){
  activity=performance.now()
  pads[r].classList.add('hit')
  setTimeout(()=>pads[r].classList.remove('hit'),120)
- if(!muted[r]){audio();sound(r,3,context.currentTime,v/127)}
+ if(!muted[r]){audio();sound(r,3,context.currentTime,v/127,{source:'MIDI',at:event.timeStamp})}
 }
 setInterval(()=>{
  const now=performance.now()

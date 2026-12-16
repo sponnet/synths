@@ -44,7 +44,7 @@ function audio(){
  }
  if(context.state!=='running')context.resume()
 }
-function sound(r,level=3,time=context.currentTime,volume=velocity[level]){
+function sound(r,level=3,time=context.currentTime,volume=velocity[level],trigger){
  if(!buffers[r]){
   buffers[r]=context.createBuffer(1,samples[r].length,rate)
   buffers[r].copyToChannel(samples[r],0)
@@ -53,15 +53,20 @@ function sound(r,level=3,time=context.currentTime,volume=velocity[level]){
  source.buffer=buffers[r];pan.pan.value=spread[r];gain.gain.value=volume
  source.connect(gain).connect(pan).connect(graph.inputs[r])
  active.add(source);source.onended=()=>active.delete(source);source.start(time)
+ trackNote(time,trigger)
 }
 let pending=null
 const number=i=>String(i+1).padStart(2,'0')
-function playStep(step,time){
+function playStep(step,time,clockTime){
+ // Sequencer lookahead is intentional. Start the clock on the intended beat.
+ const trigger=clockTime===undefined
+  ? {source:'Seq',at:performance.now()+1000*(time-context.currentTime)}
+  : {source:'Clock',at:clockTime}
  if(step===0&&pending!==null){
   pattern=pending;pending=null;page=0
   requestAnimationFrame(()=>{showPattern();save()})
  }
- patterns[pattern].forEach((row,r)=>{if(row[step]&&!muted[r])sound(r,row[step],time)})
+ patterns[pattern].forEach((row,r)=>{if(row[step]&&!muted[r])sound(r,row[step],time,undefined,trigger)})
 }
 function showStep(step){
  current=step
@@ -86,6 +91,7 @@ function tick(){
 setInterval(tick,18)
 function pause(reset=false){
  if(playing)index=queue[0]?.step??index
+ clearNoteClock(reset)
  playing=false;queue=[];current=-1;$('play').textContent='▶ Start'
  active.forEach(s=>s.stop())
  if(reset){pending=null;midiPhase=0;graph?.dispose();graph=null;index=0;page=0;paint()}
@@ -225,7 +231,7 @@ tracks.forEach((name,r)=>{
  const label=document.createElement('div');label.className='track';grid.append(label)
  const mute=btn(label,'M',()=>{muted[r]=!muted[r];paint();save()})
  mute.title='Mute '+name;muteButtons.push(mute)
- const pad=btn(label,name,()=>{audio();sound(r)})
+ const pad=btn(label,name,event=>{audio();sound(r,3,context.currentTime,velocity[3],{source:'Pad',at:event.timeStamp})})
  pad.style.color=tones[r]
  cells[r]=Array.from({length:16},(_,i)=>{
   const el=btn(grid,'',e=>change(e.shiftKey?3:2))

@@ -1,3 +1,4 @@
+const compressorLookahead=.006
 // Each stereo track feeds four independent sends before channel processing.
 const defaultSends=channel=>tracks.map((_,track)=>channel===0||track===0?100:0)
 // Modulation periods in beats divide the eight-bar loop exactly.
@@ -297,7 +298,7 @@ async function renderMix(samples,rows,mutes,state,tempo){
  const tail=state.echo?Math.log(.0001)/Math.log(Math.max(.001,state.feedback*.0076))*60*state.division/tempo:0
  const offset=Math.ceil((tail+3.25)*rate/size)*size
  // Compensate for the Web Audio compressor's 6 ms lookahead.
- const start=offset+Math.floor(rate*.006)
+ const start=offset+Math.floor(rate*compressorLookahead)
  const ctx=new OfflineAudioContext(2,start+size,rate)
  const graph=createMixer(ctx,state,tempo)
  graph.inputs.forEach((input,r)=>{

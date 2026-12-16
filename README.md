@@ -142,6 +142,8 @@ Connect **MIDI IN** and click **Learn** beneath any performance knob. Move a MID
 
 ### Master
 
+**Note → Out** estimates the last hit’s latency in milliseconds. It uses the browser’s audio output timestamp and includes the compressor’s 6 ms lookahead. MIDI notes and clock pulses use their event timestamps. Sequencer hits use the intended beat, excluding advance scheduling. When output timestamps are unavailable, the estimate uses reported buffer and device latencies. This is a timing estimate, not an acoustic measurement at the speakers. Stop clears the display.
+
 The processed signal passes through tempo-synced delay, reverb, output gain, compression, and a final soft limiter. The compressor defaults to a −12 dB threshold, 4:1 ratio, 5 ms attack, and 110 ms release. **GR** shows gain reduction. The stereo meter shows average level and held peaks. The limiter stays active with compression off and caps sample peaks at −2.5 dBFS.
 
 **Dry WAV** renders the unmuted sequencer tracks before sends and master processing. **Mix WAV** renders the active routing and effects. Both export eight bars as stereo 16-bit WAV at 44.1 kHz. Live MIDI notes are excluded.
