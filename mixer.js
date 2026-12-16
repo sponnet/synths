@@ -1,6 +1,13 @@
 // Each stereo track feeds four independent sends before channel processing.
 const defaultSends=channel=>tracks.map((_,track)=>channel===0||track===0?100:0)
+// Modulation periods in beats divide the eight-bar loop exactly.
+const fxPeriods=[32,16,8,4,2,1,.5,.25]
 const performanceDefaults={
+ hpHz:20,hpRes:0,hpMix:100,
+ phaseRate:2,phaseDepth:72,phaseMix:0,
+ flangeRate:1,flangeDepth:70,flangeFeed:45,flangeMix:0,
+ odGain:55,odTone:55,odMix:0,
+ crushBits:5,crushHold:12,crushPush:48,crushMix:0,
  fxOff:false,lpHz:20000,lpRes:0,lpMix:100,bpHz:900,bpQ:16,bpMix:0,grit:0,gritMix:100
 }
 const initialMix=()=>({
@@ -13,10 +20,52 @@ const initialMix=()=>({
  ].map((ch,i)=>({...ch,sends:defaultSends(i)})),
  echo:9,division:.75,feedback:31,space:8,tail:44,master:77,comp:true,threshold:-12,ratio:4,attack:5,release:110
 })
+// Load once per context, including when Stop recreates the mixer.
+// The inline worklet keeps local file playback independent of a module server.
+const crusherModules=new WeakMap()
+function loadCrusher(ctx){
+ if(!crusherModules.has(ctx)){
+  const source=`
+   class Crusher extends AudioWorkletProcessor {
+    static get parameterDescriptors(){
+     return ['bits','hold','push'].map(name=>({name,automationRate:'k-rate'}))
+    }
+    constructor(){
+     super()
+     this.port.onmessage=()=>{this.stopped=true}
+     this.held=[0,0]
+     this.left=0
+    }
+    process([input],[output],params){
+     if(this.stopped)return false
+     if(!input.length)return true
+     const levels=2**(Math.round(params.bits[0])-1)
+     const hold=Math.max(1,Math.round(params.hold[0]))
+     const push=params.push[0]
+     for(let i=0;i<output[0].length;i++){
+      if(this.left<=0){
+       for(let ch=0;ch<output.length;ch++){
+        const x=(input[ch]||input[0])[i]*push
+        this.held[ch]=Math.round(Math.tanh(x)*levels)/levels
+       }
+       this.left=hold
+      }
+      this.left--
+      for(let ch=0;ch<output.length;ch++)output[ch][i]=this.held[ch]*.54
+     }
+     return true
+    }
+   }
+   registerProcessor('fault-crusher',Crusher)`
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+  crusherModules.set(ctx,ctx.audioWorklet.addModule(url).finally(()=>URL.revokeObjectURL(url)))
+ }
+ return crusherModules.get(ctx)
+}
 const channelNames=['Dry','Body','PQ-4','Rasp']
 const channelInfo=['Dry drums','Tube · low harmonics','EQ + overdrive','Hard clip · bright rasp']
 const band=(i,x)=>Math.round([0,240,470,760][i]*2**(x/60))
-function createMixer(ctx,mix,bpm,dest=ctx.destination){
+function createMixer(ctx,mix,bpm,dest=ctx.destination,liveFX=false){
  const gain=value=>{const g=ctx.createGain();g.gain.value=value;return g}
  function filter(type,freq,q=.707){
   const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=freq;n.Q.value=q;return n
@@ -64,10 +113,41 @@ function createMixer(ctx,mix,bpm,dest=ctx.destination){
   return {dry,wet,bus}
  }
  const lowpass=filter('lowpass',20000),bandpass=filter('bandpass',900)
- const lp=insert(sum,lowpass),bp=insert(lp.bus,bandpass)
+ const highpass=filter('highpass',20)
+ const lp=insert(sum,lowpass),hp=insert(lp.bus,highpass),bp=insert(hp.bus,bandpass)
+ const phaseLfo=ctx.createOscillator(),phaseRange=gain(0)
+ phaseLfo.connect(phaseRange)
+ const stages=[160,275,460,770,1280,2120].map(hz=>filter('allpass',hz,.78))
+ stages.forEach((stage,i)=>{
+  phaseRange.connect(stage.detune)
+  if(i)stages[i-1].connect(stage)
+ })
+ const phaser=insert(bp.bus,stages[0],stages.at(-1))
+ const flangeLfo=ctx.createOscillator(),flangeRange=gain(0)
+ const comb=ctx.createDelay(.025),regen=gain(0)
+ comb.delayTime.value=.005
+ flangeLfo.connect(flangeRange).connect(comb.delayTime)
+ comb.connect(filter('lowpass',7000)).connect(regen).connect(comb)
+ const flanger=insert(phaser.bus,comb)
+ phaseLfo.start();flangeLfo.start()
  const drive=gain(1),saturator=shape(x=>Math.tanh(2*x)*.52)
  drive.connect(saturator)
- const fx=insert(bp.bus,drive,saturator)
+ const saturation=insert(flanger.bus,drive,saturator)
+ const push=gain(1),tone=filter('lowpass',4800)
+ const clip=shape(x=>.49*(Math.tanh(3*x+.22)-Math.tanh(.22)))
+ clip.oversample='2x'
+ push.connect(clip).connect(filter('highpass',28)).connect(tone)
+ const overdrive=insert(saturation.bus,push,tone)
+ const crushInput=gain(1),crushOutput=filter('highpass',25)
+ const fx=insert(overdrive.bus,crushInput,crushOutput)
+ let crusher,disposed=false,latest=mix
+ async function prepareCrusher(){
+  await loadCrusher(ctx)
+  if(disposed)return
+  crusher=new AudioWorkletNode(ctx,'fault-crusher',{outputChannelCount:[2]})
+  crushInput.connect(crusher).connect(crushOutput)
+  update(latest,bpm,ctx instanceof OfflineAudioContext)
+ }
  const echo=ctx.createDelay(1.1),feedback=gain(0),repeat=gain(0)
  const afterEcho=gain(1),out=gain(0),room=gain(0)
  fx.bus.connect(afterEcho)
@@ -112,6 +192,7 @@ function createMixer(ctx,mix,bpm,dest=ctx.destination){
   }
  }
  function update(state,tempo,init=false){
+  latest=state;bpm=tempo
   const set=(param,value)=>{
    if(init)param.value=value
    else param.setTargetAtTime(value,ctx.currentTime,.009)
@@ -135,11 +216,31 @@ function createMixer(ctx,mix,bpm,dest=ctx.destination){
   set(lowpass.frequency,Math.min(state.lpHz,ctx.sampleRate*.48))
   set(lowpass.Q,state.lpRes)
   blend(lp,state.lpHz===20000?0:state.lpMix)
+  set(highpass.frequency,Math.min(state.hpHz,ctx.sampleRate*.48))
+  set(highpass.Q,state.hpRes)
+  blend(hp,state.hpHz===20?0:state.hpMix)
   set(bandpass.frequency,Math.min(state.bpHz,ctx.sampleRate*.48))
   set(bandpass.Q,state.bpQ/10)
   blend(bp,state.bpMix)
   set(drive.gain,2**(state.grit/22))
-  blend(fx,state.gritMix*Math.min(1,state.grit/10))
+  // The moving notches are deepest with equal dry and shifted levels.
+  set(phaseLfo.frequency,tempo/(60*fxPeriods[state.phaseRate]))
+  set(phaseRange.gain,state.phaseDepth*23)
+  blend(phaser,state.phaseMix*.5)
+  set(flangeLfo.frequency,tempo/(60*fxPeriods[state.flangeRate]))
+  set(flangeRange.gain,state.flangeDepth*.000046)
+  set(regen.gain,state.fxOff||!state.flangeMix?0:state.flangeFeed*.008)
+  blend(flanger,state.flangeMix*.5)
+  blend(saturation,state.gritMix*Math.min(1,state.grit/10))
+  set(push.gain,2**(state.odGain/19))
+  set(tone.frequency,450*2**(state.odTone/20))
+  blend(overdrive,state.odMix)
+  if(crusher){
+   set(crusher.parameters.get('bits'),state.crushBits)
+   set(crusher.parameters.get('hold'),state.crushHold)
+   set(crusher.parameters.get('push'),2**(state.crushPush/21))
+  }
+  blend(fx,crusher?state.crushMix:0)
   set(echo.delayTime,60/tempo*state.division)
   set(feedback.gain,state.feedback*.0076)
   set(repeat.gain,state.echo*.009)
@@ -155,7 +256,14 @@ function createMixer(ctx,mix,bpm,dest=ctx.destination){
   set(trim.gain,10**(state.threshold*(1-1/ratio)*.48/20))
  }
  update(mix,bpm,true)
- return {inputs,update,meters,compressor,dispose(){limiter.disconnect();feedback.disconnect();inputs.forEach(track=>track.disconnect());verb.disconnect()}}
+ const ready=liveFX||mix.crushMix?prepareCrusher():Promise.resolve()
+ return {inputs,update,meters,compressor,ready,dispose(){
+  disposed=true
+  phaseLfo.stop();flangeLfo.stop();regen.disconnect()
+  crusher?.port.postMessage('stop')
+  crushInput.disconnect();crusher?.disconnect()
+  limiter.disconnect();feedback.disconnect();inputs.forEach(track=>track.disconnect());verb.disconnect()
+ }}
 }
 function dryLoop(samples,rows,mutes,bpm,only=-1){
  const step=rate*15/bpm,size=Math.round(step*128)
@@ -198,6 +306,7 @@ async function renderMix(samples,rows,mutes,state,tempo){
   src.buffer=dryLoop(samples,rows,mutes,tempo,r)
   src.loop=true;src.connect(input);src.start()
  })
+ await graph.ready
  const audio=await ctx.startRendering()
  return encode(audio,start)
 }

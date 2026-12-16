@@ -39,7 +39,8 @@ function audio(){
   context=new AudioContext()
  }
  if(!graph){
-  graph=createMixer(context,effectiveMix(),bpm)
+  graph=createMixer(context,effectiveMix(),bpm,context.destination,true)
+  graph.ready.catch(()=>{$('ccHint').textContent='Crusher unavailable. Open FAULT on localhost or HTTPS in a browser with AudioWorklet support.'})
  }
  if(context.state!=='running')context.resume()
 }
@@ -402,11 +403,34 @@ function buildMixer(){
   if(i===2)control(knobs,ch,'midHz','Mid Hz',100,1600,hz)
   else if(i)control(knobs,ch,'tone','Tone',0,100,x=>hz(band(i,x)))
   control(knobs,ch,'level','Level')
+  if(i===2){
+   box.id='pqCard'
+   const eq=document.createElement('div')
+   eq.className='pqEq';box.append(eq)
+   const eqRow=row(eq)
+   for(const [key,name] of [['low','Low'],['mid','Middle'],['high','High'],['presence','Presence']])control(eqRow,ch,key,name,-18,18,db)
+   control(eqRow,ch,'highHz','High Hz',500,8000,hz)
+   const presets=document.createElement('div')
+   presets.className='pqPresets'
+   eq.append(presets)
+   for(const [name,f] of [['Hollow',365],['Bark',730],['Bite',1360]]){
+    const button=btn(presets,name,()=>{
+     ch.midHz=f;ch.on=true;bypass=false;buildMixer();save()
+    })
+    button.title='Mid frequency · '+hz(f)
+   }
+  }
  })
+ const period=i=>fxPeriods[i]+' beats'
  const controlsFX=[
   ['Low-pass','#87e8c7',[['lpHz','Cutoff',35,20000,hz],['lpRes','Resonance',0,12,db],['lpMix','LP mix']]],
+  ['High-pass','#87c7e8',[['hpHz','HP cutoff',20,12000,hz],['hpRes','HP resonance',0,12,db],['hpMix','HP mix']]],
   ['Band-pass','#b5a2ff',[['bpHz','Center',45,16000,hz],['bpQ','Q',1,120,x=>(x/10).toFixed(1)],['bpMix','BP mix']]],
-  ['Saturation','#ffad69',[['grit','Grit'],['gritMix','Drive mix']]]
+  ['Phaser','#db9de4',[['phaseRate','Sweep',0,7,period],['phaseDepth','Depth'],['phaseMix','Phase mix']]],
+  ['Flanger','#75d8dd',[['flangeRate','Cycle',0,7,period],['flangeDepth','Width'],['flangeFeed','Feedback'],['flangeMix','Flange mix']]],
+  ['Saturation','#ffad69',[['grit','Grit'],['gritMix','Drive mix']]],
+  ['Overdrive','#ff9664',[['odGain','Gain'],['odTone','Color'],['odMix','OD mix']]],
+  ['Crusher','#ff8165',[['crushBits','Bits',2,16,x=>x+' bit'],['crushHold','Hold',1,64,x=>x+'×'],['crushPush','Push'],['crushMix','Crush mix']]]
  ]
  for(const [name,color,params] of controlsFX){
   const module=strip(color,$('performance'))
@@ -439,15 +463,6 @@ function buildMixer(){
  control(controls,mix,'ratio','Ratio',1,20,x=>x+':1')
  control(controls,mix,'attack','Attack',1,60,x=>x+' ms')
  control(controls,mix,'release','Release',20,600,x=>x+' ms')
- const eq=document.createElement('details')
- eq.innerHTML='<summary>PQ-4 · Four-band EQ</summary>'
- panel.append(eq)
- const eqRow=row(eq),pq=mix.channels[2]
- for(const [key,name] of [['low','Low'],['mid','Middle'],['high','High'],['presence','Presence']])control(eqRow,pq,key,name,-18,18,db)
- control(eqRow,pq,'highHz','High Hz',500,8000,hz)
- for(const [name,f] of [['Hollow',365],['Bark',730],['Bite',1360]]){
-  btn(eqRow,name,()=>{pq.midHz=f;pq.on=true;bypass=false;buildMixer();panel.querySelector('details').open=true;save()})
- }
  $('bypass').onclick=()=>{bypass=!bypass;switches()}
  $('pulse').onclick=()=>{
   kit=6;selectTrack(loopLibrary.findIndex(l=>l.source===8));if(!externalClock&&!playing)bpm=165;$('bpm').value=bpm

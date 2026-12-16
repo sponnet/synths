@@ -89,7 +89,7 @@ The [sound guide](Luisterkaart.md) lists all 156 expansion sounds by bank and ke
 
 ## FAULT
 
-Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full mix. Open **PQ-4 · Four-band EQ** and try Hollow, Bark, or Bite while the loop plays.
+Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full mix. Try **Hollow**, **Bark**, or **Bite** on the PQ-4 card while the loop plays.
 
 ### Tracks
 
@@ -126,11 +126,17 @@ The 24 send knobs control how much of each track enters each channel before proc
 | PQ-4 | Kick only | Four-band parametric EQ between two drive stages |
 | Rasp | Kick only | Hard clipping with a bright, filtered edge |
 
-Use the channel buttons to switch paths independently. The PQ-4 channel approximates the pedal sound. **Mid Hz** sweeps the middle band and the expandable panel provides the remaining EQ controls.
+Use the channel buttons to switch paths independently. The PQ-4 channel approximates the pedal sound. The card groups the four EQ gains with **Mid Hz** and **High Hz**. The three presets set **Mid Hz** to 365, 730, or 1360 Hz and enable the channel without changing the other EQ settings.
 
 ### Performance FX
 
-The four parallel channels feed a low-pass filter, a band-pass filter and saturation in series. **Cutoff** sweeps the low-pass from 35 Hz to fully open. Raise **BP mix** to hear the band-pass, then sweep **Center** and turn **Q** up to narrow the band. **Grit** adds saturation. **Bypass FX** preserves the knob positions. **Reset FX** restores neutral settings and retains controller assignments.
+The four parallel channels feed eight effects in series before the master. All start neutral.
+
+- **Low-pass → High-pass → Band-pass**. Lower **Cutoff** to darken the drums or raise **HP cutoff** to pull the bass out for a build. Raise **BP mix** and sweep **Center** to isolate a band. Higher **Q** narrows it.
+- **Phaser → Flanger**. Raise the respective mix for moving notches. **Sweep** and **Cycle** set the modulation period from a quarter beat to eight bars at the current tempo. **Feedback** intensifies the flanger.
+- **Saturation → Overdrive → Crusher**. Add **Grit** for saturation or raise **OD mix** and shape the distortion with **Gain** and **Color**. For a rough kick with some punch left, try **Bits** 4, **Hold** 18×, **Push** 48% and **Crush mix** 65%. Hold repeats each sample for the selected number of frames. Crusher uses AudioWorklet on HTTPS or localhost.
+
+**Bypass FX** preserves the knob positions. **Reset FX** restores neutral settings and retains controller assignments.
 
 Connect **MIDI IN** and click **Learn** beneath any performance knob. Move a MIDI CC control on the selected channel to assign it. Right-click its CC label to clear the assignment. CC input works with Notes disabled. For a controller without a clock, disable **Clock & transport**. Assignments are saved in this browser.
 
