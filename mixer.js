@@ -1,6 +1,10 @@
 // Each stereo track feeds four independent sends before channel processing.
 const defaultSends=channel=>tracks.map((_,track)=>channel===0||track===0?100:0)
+const performanceDefaults={
+ fxOff:false,lpHz:20000,lpRes:0,lpMix:100,bpHz:900,bpQ:16,bpMix:0,grit:0,gritMix:100
+}
 const initialMix=()=>({
+ ...performanceDefaults,
  channels:[
   {on:true,level:84},
   {on:true,level:42,drive:57,tone:38},
@@ -51,10 +55,23 @@ function createMixer(ctx,mix,bpm,dest=ctx.destination){
   input.connect(pre).connect(curve).connect(filter('highpass',[0,30,155,470][i])).connect(focus).connect(level)
   return {pre,focus,level}
  })
+ // Insert before both master sends. Smooth wet and dry gains to avoid switching clicks.
+ function insert(input,processor,output=processor){
+  const dry=gain(1),wet=gain(0),bus=gain(1)
+  input.connect(dry).connect(bus)
+  input.connect(processor)
+  output.connect(wet).connect(bus)
+  return {dry,wet,bus}
+ }
+ const lowpass=filter('lowpass',20000),bandpass=filter('bandpass',900)
+ const lp=insert(sum,lowpass),bp=insert(lp.bus,bandpass)
+ const drive=gain(1),saturator=shape(x=>Math.tanh(2*x)*.52)
+ drive.connect(saturator)
+ const fx=insert(bp.bus,drive,saturator)
  const echo=ctx.createDelay(1.1),feedback=gain(0),repeat=gain(0)
  const afterEcho=gain(1),out=gain(0),room=gain(0)
- sum.connect(afterEcho)
- sum.connect(filter('highpass',155)).connect(echo)
+ fx.bus.connect(afterEcho)
+ fx.bus.connect(filter('highpass',155)).connect(echo)
  const damp=filter('lowpass',4250)
  echo.connect(damp).connect(feedback).connect(echo)
  damp.connect(repeat).connect(afterEcho)
@@ -111,6 +128,18 @@ function createMixer(ctx,mix,bpm,dest=ctx.destination){
     }else set(focus.frequency,band(i,ch.tone))
    }
   })
+  function blend(stage,percent){
+   const amount=state.fxOff?0:percent/100
+   set(stage.dry.gain,1-amount);set(stage.wet.gain,amount)
+  }
+  set(lowpass.frequency,Math.min(state.lpHz,ctx.sampleRate*.48))
+  set(lowpass.Q,state.lpRes)
+  blend(lp,state.lpHz===20000?0:state.lpMix)
+  set(bandpass.frequency,Math.min(state.bpHz,ctx.sampleRate*.48))
+  set(bandpass.Q,state.bpQ/10)
+  blend(bp,state.bpMix)
+  set(drive.gain,2**(state.grit/22))
+  blend(fx,state.gritMix*Math.min(1,state.grit/10))
   set(echo.delayTime,60/tempo*state.division)
   set(feedback.gain,state.feedback*.0076)
   set(repeat.gain,state.echo*.009)

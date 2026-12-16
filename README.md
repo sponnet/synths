@@ -91,23 +91,13 @@ The [sound guide](Luisterkaart.md) lists all 156 expansion sounds by bank and ke
 
 Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full mix. Open **PQ-4 · Four-band EQ** and try Hollow, Bark, or Bite while the loop plays.
 
-### Live arrangements
+### Tracks
 
-Pick an **Arrangement** to open its main groove and 15 related sections. Each section is eight bars. The 50 arrangements use 34 suggested running orders. The tempo stays steady while the kick moves from sparse half-time accents to a full groove. **Hollow climb** builds around toms, **Pressure roll** uses kick pickups, and **Final release** brings back metallic answers. The main groove repeats the first three bars in bars five through seven so the turnaround falls in bar eight. **Original loop** opens the earlier pattern, including any edits imported from this browser. Jam still uses the original patterns.
+Choose one of 20 numbered eight-bar loops. Each button shows a six-lane preview and the source BPM. The loops use whole bars from the earlier collection, with the turnaround in bar eight. Jam retains all 50 source patterns. Run `node tests/loops.cjs` to check the source bars.
 
-- **Loop** repeats the current section. While playing, select a different row or arrangement to queue it for the next eight-bar boundary. The last choice wins. **Cancel queue** keeps the current loop. The editor shows your selection while **Playing** identifies the audible section. Switching arrangements live keeps the tempo and kit steady.
-- **Track** starts with the first checked row, skips unchecked rows and stops after the last checked row. Use **All** or **None** to build a custom set. **Suggested** restores the checked sections for this arrangement and keeps your step edits. **Track order** lists the active sections. With all 16 rows checked you get 128 bars. During playback you can change the remaining checkboxes.
-- **Fills** follow the destination. Queue a drop before the final bar for a roll and a gap. Queue a breakdown for a short answer with space for the tails. A late queue changes only the steps still to come. A manual grid edit fixes the ending of that section until **Reset section** or **Randomize**.
-- **Randomize** varies a repeating percussion figure and its answer within one section. You can edit the variation in the grid, undo it or restore the factory section with **Reset section**. Both WAV buttons export the section in the editor.
-- This branch saves the arrangement checkboxes, section edits and instrument settings separately from the original FAULT session. The first visit copies existing FAULT settings from the same browser origin. MIDI mappings remain shared.
-
-Run `node tests/arrangements.cjs` to check all factory arrangements and their variations.
-
-### Sequencer
-
-Choose any of 23 kits and 50 patterns independently. Each pattern contains eight bars of 16 steps for Kick, Rumble, Snare, Hat, Clang, and Tom. Choose from eight Core patterns at 160 BPM, seven Pulse patterns at 165 BPM and 35 Live patterns at 130, 148, 150, 155, 163, 165, 170 BPM.
-
-In **Live**, choose a pattern and click **Load … kit** to pair it with the suggested sound. Try **Undertow** with Bore for a hollow offbeat, **Stagger** with Hinge for a kick double, or **Re-entry** for a sparse four-bar lead-in. Selecting an arrangement while stopped loads its original tempo. External MIDI clock takes priority. The patterns are original variations arranged by ear.
+- While stopped, choosing a track loads its tempo. Use **Load … kit** to recall its suggested sound where available.
+- During playback, a selection queues the next loop at the eight-bar boundary and keeps the current BPM and kit. Select another track to replace the queue or click **Cancel queue**.
+- Loop edits use separate browser storage. The former arrangement data remains in its previous storage key.
 
 | Action | Control |
 |---|---|
@@ -119,7 +109,7 @@ In **Live**, choose a pattern and click **Load … kit** to pair it with the sug
 | Toggle an accent | Shift-click |
 | Toggle a soft hit | Right-click |
 | Audition or mute a track | Track name or M |
-| Edit a phrase | Copy, Paste, Clear bar, Undo, or Reset section |
+| Edit a phrase | Copy, Paste, Clear bar, Undo, or Reset loop |
 
 FAULT saves pattern edits, kit settings, mutes, tempo, and mixer settings locally.
 
@@ -138,7 +128,15 @@ The 24 send knobs control how much of each track enters each channel before proc
 
 Use the channel buttons to switch paths independently. The PQ-4 channel approximates the pedal sound. **Mid Hz** sweeps the middle band and the expandable panel provides the remaining EQ controls.
 
-The summed mix passes through tempo-synced delay, reverb, output gain, compression, and a final soft limiter. The compressor defaults to a −12 dB threshold, 4:1 ratio, 5 ms attack, and 110 ms release. **GR** shows gain reduction. The stereo meter shows average level and held peaks. The limiter stays active with compression off and caps sample peaks at −2.5 dBFS.
+### Performance FX
+
+The four parallel channels feed a low-pass filter, a band-pass filter and saturation in series. **Cutoff** sweeps the low-pass from 35 Hz to fully open. Raise **BP mix** to hear the band-pass, then sweep **Center** and turn **Q** up to narrow the band. **Grit** adds saturation. **Bypass FX** preserves the knob positions. **Reset FX** restores neutral settings and retains controller assignments.
+
+Connect **MIDI IN** and click **Learn** beneath any performance knob. Move a MIDI CC control on the selected channel to assign it. Right-click its CC label to clear the assignment. CC input works with Notes disabled. For a controller without a clock, disable **Clock & transport**. Assignments are saved in this browser.
+
+### Master
+
+The processed signal passes through tempo-synced delay, reverb, output gain, compression, and a final soft limiter. The compressor defaults to a −12 dB threshold, 4:1 ratio, 5 ms attack, and 110 ms release. **GR** shows gain reduction. The stereo meter shows average level and held peaks. The limiter stays active with compression off and caps sample peaks at −2.5 dBFS.
 
 **Dry WAV** renders the unmuted sequencer tracks before sends and master processing. **Mix WAV** renders the active routing and effects. Both export eight bars as stereo 16-bit WAV at 44.1 kHz. Live MIDI notes are excluded.
 
@@ -162,6 +160,6 @@ If the clock stops arriving, playback pauses. Restart transport on the source. U
 | Gallery and shared styling | `index.html`, `studio.css`, `fault-logo.svg` |
 | Shared Jam transport and pairings | `jam.html`, `jam.css`, `jam.js` |
 | STRATA interface and synthesis | `strata.html`, `style.css`, `app.js`, `engine.js`, `expansion.js`, `twist.js` |
-| FAULT interface and synthesis | `fault.html`, `fault.css`, `fault.js`, `drums.js`, `arrangements.js` |
+| FAULT interface and synthesis | `fault.html`, `fault.css`, `fault.js`, `drums.js`, `loops.js` |
 | FAULT mixer, metering, and MIDI | `mixer.js`, `meter.js`, `midi.js` |
 | Optional synthesized examples | [patterns](patterns/) |

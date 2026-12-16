@@ -1,20 +1,52 @@
 // Web MIDI is opt-in. Only the selected input is opened, without SysEx.
 let access=null,port=null,learn=-1,preference='',clockTimes=[],lastClock=0,activity=0
+let ccMap={},ccLearn=null,ccSaveTimer
 let mapping=[36,35,38,42,49,45]
 const midiStatus=text=>$('midiStatus').textContent=text
 for(let n=1;n<=16;n++)$('midiChan').add(new Option('Channel '+n,n))
 try{
  const prefs=JSON.parse(localStorage.getItem('fault-midi'))
  if(prefs){
-  mapping=prefs.mapping;preference=prefs.port
+  ccMap=prefs.ccMap??{};mapping=prefs.mapping;preference=prefs.port
   $('midiChan').value=prefs.channel;$('notes').checked=prefs.notes;$('sync').checked=prefs.sync
  }
 }catch{}
 function saveMidi(){
- try{localStorage.setItem('fault-midi',JSON.stringify({mapping,port:preference,channel:$('midiChan').value,notes:$('notes').checked,sync:$('sync').checked}))}catch{}
+ try{localStorage.setItem('fault-midi',JSON.stringify({mapping,ccMap,port:preference,channel:$('midiChan').value,notes:$('notes').checked,sync:$('sync').checked}))}catch{}
 }
+function refreshCC(){
+ for(const [key,{button}] of fxKnobs){
+  button.textContent=ccLearn===key?'Move CC':ccMap[key]===undefined?'Learn':'CC '+ccMap[key]
+  button.setAttribute('aria-pressed',ccLearn===key)
+  button.title='Click to learn · Right-click to clear'
+ }
+}
+function armCC(key){
+ learn=-1;showMap()
+ ccLearn=ccLearn===key?null:key
+ $('ccHint').textContent=ccLearn?(port?'Move a MIDI controller to assign this knob.':'Connect a controller with MIDI IN, then move its knob.'):'Learning cancelled.'
+ refreshCC()
+}
+function clearCC(key){
+ delete ccMap[key];ccLearn=null;saveMidi();refreshCC()
+ $('ccHint').textContent='Mapping cleared.'
+}
+function receiveCC(cc,value){
+ if(cc>=120)return
+ if(ccLearn){
+  for(const key of Object.keys(ccMap))if(ccMap[key]===cc)delete ccMap[key]
+  ccMap[ccLearn]=cc;ccLearn=null;saveMidi();refreshCC()
+  $('ccHint').textContent='CC '+cc+' assigned. Right-click a mapping to clear it.'
+ }
+ const key=Object.keys(ccMap).find(k=>ccMap[k]===cc)
+ if(!fxKnobs.has(key))return
+ activity=performance.now()
+ fxKnobs.get(key).apply(value)
+ clearTimeout(ccSaveTimer);ccSaveTimer=setTimeout(save,300)
+}
+refreshCC()
 const pads=tracks.map((name,r)=>{
- const button=btn($('mapping'),name,()=>{learn=learn===r?-1:r;showMap()})
+ const button=btn($('mapping'),name,()=>{ccLearn=null;refreshCC();learn=learn===r?-1:r;showMap()})
  button.style.setProperty('--tone',tones[r]
  )
  return button
@@ -42,9 +74,8 @@ function syncMode(){
  if(port)midiStatus(enabled?'Waiting for MIDI Start':'Internal clock')
 }
 function midiStart(reset){
- if(reset){pause(true)}
- if(!startSection())return
- audio();playing=true;showPattern()
+ if(reset){pause();index=0;midiPhase=0}
+ audio();playing=true
  $('play').textContent='Ⅱ Pause'
  midiStatus('Waiting for clock')
 }
@@ -64,10 +95,9 @@ function clockPulse(time){
  if(!playing)return
  // 24 pulses per quarter, six pulses per sequencer step.
  if(midiPhase===0){
-  if(wrapped&&!switchSection()){finishTrack();midiPhase=0;return}
-  const step=index
-  playStep(step,context.currentTime)
-  showStep(step)
+  playStep(index,context.currentTime)
+  showStep(index)
+  index=(index+1)%128
  }
  midiPhase=(midiPhase+1)%6
 }
@@ -78,11 +108,12 @@ function receiveMidi(event){
   if(status===0xfa)return midiStart(true)
   if(status===0xfb)return midiStart(false)
   if(status===0xfc){pause();midiStatus('Transport stopped');return}
-  if(status===0xf2){index=(a+(v<<7))%128;wrapped=false;midiPhase=0;return}
+  if(status===0xf2){index=(a+(v<<7))%128;midiPhase=0;return}
  }
- if((status&240)!==144||!v||!$('notes').checked)return
  const channel=+$('midiChan').value
  if(channel&&channel!==(status&15)+1)return
+ if((status&240)===176)return receiveCC(a,v)
+ if((status&240)!==144||!v||!$('notes').checked)return
  if(learn>=0){
   const old=mapping.indexOf(a)
   if(old>=0)mapping[old]=mapping[learn]

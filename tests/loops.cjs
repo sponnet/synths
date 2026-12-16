@@ -1,0 +1,23 @@
+const fs=require('node:fs')
+const path=require('node:path')
+const assert=require('node:assert/strict')
+const code=['drums','loops'].map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n')
+const {phrases,sequence,loopLibrary,loopRows}=new Function(code+'\nreturn {phrases,sequence,loopLibrary,loopRows}')()
+assert.equal(phrases.length,50)
+assert.equal(loopLibrary.length,20)
+const seen=new Set()
+for(const [i,{source,bars}] of loopLibrary.entries()){
+ assert.match(bars,/^[1-8]{8}$/)
+ const rows=loopRows(i),raw=sequence(source)
+ assert.equal(rows.length,6)
+ const slices=[...bars].map((b,j)=>{
+  const slice=rows.map(row=>row.slice(16*j,16*j+16))
+  assert.deepEqual(slice,raw.map(row=>row.slice(16*(b-1),16*b)))
+  return JSON.stringify(slice)
+ })
+ assert(!slices.slice(0,7).includes(slices[7]),'Repeat fill on track '+(i+1))
+ assert(slices.slice(5,7).every(s=>slices.slice(0,5).includes(s)),'Early fill on track '+(i+1))
+ seen.add(JSON.stringify(rows))
+}
+assert.equal(seen.size,20)
+console.log('20 distinct loops with original velocities and unique eighth bars')

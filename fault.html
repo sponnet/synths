@@ -29,31 +29,19 @@
  </div>
  <div class="row" id="mapping"><small>MIDI Learn · Select a track and play a note</small></div>
 </section>
-<section id="arranger">
-<div class="row">
-<h2>01 &nbsp; Arrangement</h2>
-<select id="patterns" aria-label="Arrangement"></select>
-<button id="matchKit" hidden></button>
-<span class="grow"></span>
-<div class="modes" role="group" aria-label="Playback mode"><button id="loopMode">Loop</button><button id="trackMode">Track</button></div>
-</div>
-<div class="row readout"><b id="now"></b><span id="upNext" role="status"></span><span class="grow"></span><button id="cancel" hidden>Cancel queue</button><small id="length"></small></div>
+<section id="sequencer">
+<div class="row"><h2>01 &nbsp; Tracks</h2><b id="now"></b><span id="upNext" role="status"></span>
+<button id="cancel" hidden>Cancel queue</button><span class="grow"></span><button id="matchKit" hidden></button></div>
 <div class="workbench">
-<div>
-<div class="row sub"><small>TRACK</small><span class="grow"></span><button id="suggested" title="Restore the suggested sections for this arrangement">Suggested</button><button id="all">All</button><button id="none">None</button></div>
-<div id="parts"></div>
-<button id="original">Original loop</button>
-</div>
+<div id="loops" aria-label="Eight-bar tracks"></div>
 <div class="editor">
-<div class="row sub"><h2 id="editing"></h2><span class="grow"></span><button id="follow" class="on">Follow</button><button id="reset">Reset section</button></div>
+<div class="row sub"><h2 id="editing"></h2><span class="grow"></span><button id="follow" class="on">Follow</button><button id="reset">Reset loop</button></div>
 <nav id="bars"></nav>
 <div class="row sub"><b id="page"></b><span class="grow"></span><button id="copy">Copy</button><button id="paste" disabled>Paste</button><button id="clear">Clear bar</button><button id="undo" disabled>↶ Undo</button></div>
 <div class="scroll"><div id="grid"></div></div>
 <div class="row end"><span class="note">Click for a hit · Shift-click for an accent · Right-click for a soft hit</span><span class="grow"></span><span id="status" role="status" class="status"></span></div>
-<p class="note" id="hint"></p>
-<div class="routePreview"><h2>Track order</h2><p id="arrangementGuide"></p></div>
-</div>
-</div>
+<p class="note">Select a track during playback to queue it for the next eight bars. Tempo and kit stay locked while playing.</p>
+</div></div>
 </section>
 <section>
 <div class="row"><h2>02 &nbsp; Drum kits</h2><span class="grow"></span><small>Click a kit to switch</small></div>
@@ -63,6 +51,15 @@
 <section class="console">
 <div class="row"><h2>03 &nbsp; Parallel mix</h2><span class="grow"></span><button id="pulse">Pulse · 165 BPM</button><button id="bypass" aria-pressed="false">Dry only</button></div>
 <div id="mixer"></div>
+</section>
+<section>
+<div class="row"><h2>04 &nbsp; Performance FX</h2><span class="grow"></span><button id="fxBypass">Bypass FX</button><button id="fxReset">Reset FX</button></div>
+<div id="performance"></div>
+<p class="note" id="ccHint" role="status">Connect MIDI IN, click Learn under a knob, then move your controller. Right-click a mapping to clear it.</p>
+</section>
+<section>
+<h2>05 &nbsp; Master</h2>
+<div id="masterRack"></div>
 <aside id="meter" aria-label="Stereo VU meter after the limiter">
  <div class="meterhead"><b>VU</b><span>0 VU = −18 dBFS</span><span class="grow"></span><span>LIMIT −2.5 dBFS</span></div>
  <div class="scale"><span>−36</span><span>−30</span><span>−24</span><span>−18</span><span>−12</span><span>−6</span><span>0</span></div>
@@ -74,5 +71,5 @@
 
 </main>
 <footer class="row"><span>8 BARS &nbsp; / &nbsp; 128 STEPS</span><span class="grow"></span>Space = play / pause &nbsp; · &nbsp; 1–8 = bar<a class="repo" href="https://github.com/sponnet/synths" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></footer>
-<script src="drums.js"></script><script src="arrangements.js"></script><script src="mixer.js"></script><script src="fault.js"></script>
+<script src="drums.js"></script><script src="loops.js"></script><script src="mixer.js"></script><script src="fault.js"></script>
 <script src="midi.js"></script><script src="meter.js"></script></body></html>
