@@ -89,14 +89,16 @@ The [sound guide](Luisterkaart.md) lists all 156 expansion sounds by bank and ke
 
 ## FAULT
 
-Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full mix. Try **Hollow**, **Bark**, or **Bite** on the PQ-4 card while the loop plays.
+Click **Pulse**, then **Start**. Compare **Dry only** with the full mix. Try **Hollow**, **Bark**, or **Bite** on the PQ-4 card while the loop plays.
 
 ### Tracks
 
-Choose one of 20 numbered eight-bar loops. Each button shows a six-lane preview and the source BPM. The loops use whole bars from the earlier collection, with the turnaround in bar eight. Jam retains all 50 source patterns. Run `node tests/loops.cjs` to check the source bars.
+The numbered list contains 48 eight-bar grooves. **Show alternates** reveals two closely related Pulse takes at the bottom, bringing the total to 50. The list ranks factory patterns by rhythmic changes across all eight bars, giving extra weight to kick placement and less to velocity changes. Your edits stay with their source tracks and do not reorder the list. Each loop uses whole source bars with a distinct turnaround in bar eight.
 
-- While stopped, choosing a track loads its tempo. Use **Load … kit** to recall its suggested sound where available.
-- Double-click any track to start immediately from bar one at its listed BPM, keeping the current kit and clearing the queue. This switches external MIDI clock to internal timing. Re-enable **Clock & transport** to follow MIDI again.
+FAULT starts at **168 BPM** and remembers manual tempo changes. The first upgrade from the 20-track version discards the old track-based tempo. Selecting a track or loading Pulse leaves the global tempo alone.
+
+- While stopped, click a track to select it. Use **Load … kit** to recall its suggested sound where available.
+- Double-click to restart at bar one, keeping the current kit and clearing the queue. With MIDI clock enabled, playback follows the incoming pulses.
 - During playback, a single click queues the next loop at the eight-bar boundary and keeps the current BPM and kit. Select another track to replace the queue or click **Cancel queue**.
 - Loop edits use separate browser storage. The former arrangement data remains in its previous storage key.
 

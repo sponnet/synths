@@ -3,23 +3,28 @@ const btn=(parent,text,action)=>{
  const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b);return b
 }
 let mix=initialMix(),graph,bypass=false
-let kit=0,pattern=0,page=0,bpm=loopLibrary[0].tempo,follow=true,clip=null
+const defaultBpm=168
+let kit=0,pattern=0,page=0,bpm=defaultBpm,follow=true,clip=null
 let settings=kits.map(k=>k[2].slice()),patterns=loopLibrary.map((_,i)=>loopRows(i)),muted=tracks.map(()=>false)
 try{
- const saved=JSON.parse(localStorage.getItem('fault-loops-v1'))
+ const saved=JSON.parse(localStorage.getItem('fault-loops-v2')??localStorage.getItem('fault-loops-v1'))
  if(saved){
-  ;({kit,pattern,bpm,settings,patterns,muted}=saved)
+  ;({kit,settings,muted}=saved)
+  // V1 stored the track tempo and numbered rows. Only V2 has a global BPM.
+  const names=saved.names??legacyTracks.map(([name])=>name)
+  if(saved.names)bpm=saved.bpm
+  pattern=Math.max(0,loopLibrary.findIndex(l=>l.name===names[saved.pattern]))
+  patterns=loopLibrary.map(({name},i)=>saved.patterns[names.indexOf(name)]??patterns[i])
   if(saved.mix)mix={...mix,...saved.mix}
   // Migrate untouched all-open sends once. Keep user-edited channels intact.
   mix.channels.forEach((ch,i)=>{
    if(!ch.sends||(!saved.sendVersion&&ch.sends.every(v=>v===100)))ch.sends=defaultSends(i)
   })
   while(settings.length<kits.length)settings.push(kits[settings.length][2].slice())
-  while(patterns.length<loopLibrary.length)patterns.push(loopRows(patterns.length))
  }
 }catch{}
 function save(){
- try{localStorage.setItem('fault-loops-v1',JSON.stringify({kit,pattern,bpm:externalClock?internalTempo:bpm,settings,patterns,muted,mix,sendVersion:2}));$('status').textContent='Saved locally'}
+ try{localStorage.setItem('fault-loops-v2',JSON.stringify({kit,pattern,names:loopLibrary.map(l=>l.name),bpm:externalClock?internalTempo:bpm,settings,patterns,muted,mix,sendVersion:2}));$('status').textContent='Saved locally'}
  catch{$('status').textContent='Could not save'}
 }
 const history=[]
@@ -28,7 +33,7 @@ function remember(){
  if(history.length>60)history.shift()
  $('undo').disabled=false
 }
-let externalClock=false,internalTempo=160,midiPhase=0
+let externalClock=false,internalTempo=defaultBpm,midiPhase=0
 let context,buffers=[],samples=[],playing=false,next=0,index=0,current=-1,queue=[]
 const active=new Set()
 // Meters are optional observers. Missing or failing listeners must never stall tick().
@@ -168,6 +173,7 @@ $('resetDefaults').onclick=()=>{
  if(!confirm('Reset FAULT to defaults? This stops playback and clears all loop edits, kit settings, tempo, mutes, mixer settings and MIDI mappings saved in this browser. This cannot be undone.'))return
  pause(true)
  try{
+  localStorage.removeItem('fault-loops-v2')
   localStorage.removeItem('fault-loops-v1')
   localStorage.removeItem('fault-midi')
  }catch{
@@ -177,7 +183,7 @@ $('resetDefaults').onclick=()=>{
  location.reload()
 }
 $('bpm').value=bpm
-$('bpm').onchange=e=>{e.target.value=bpm=Math.max(60,Math.min(220,Math.round(+e.target.value||160)));updateMix();save()}
+$('bpm').onchange=e=>{e.target.value=bpm=Math.max(60,Math.min(220,Math.round(+e.target.value||defaultBpm)));updateMix();save()}
 function waveform(canvas,sound){
  const ctx=canvas.getContext('2d'),w=canvas.width=360,h=canvas.height=94
  ctx.fillStyle=kitTones[Array.from($('kits').children).indexOf(canvas.parentElement)]
@@ -232,30 +238,34 @@ function selectTrack(i){
   showStatus();return
  }
  pending=null;pattern=i;index=page=0
- if(!externalClock){bpm=loopLibrary[i].tempo;$('bpm').value=bpm;updateMix()}
  showPattern();save()
 }
 function launchTrack(i){
- // A track's own tempo requires local transport. Keep the MIDI port open.
- if(externalClock){
-  $('sync').checked=false
-  syncMode()
- }else pause()
+ pause()
  selectTrack(i)
  toggle()
  showStatus()
 }
-const loopButtons=loopLibrary.map(({tempo},i)=>{
+const loopButtons=loopLibrary.map(({alternate},i)=>{
  const b=btn($('loops'),number(i),()=>selectTrack(i))
  b.ondblclick=()=>launchTrack(i)
- b.title='Double-click to start from bar 1 at '+tempo+' BPM using the internal clock'
- b.setAttribute('aria-label','Track '+number(i)+' · '+tempo+' BPM')
+ b.title='Double-click to start from bar 1'
+ b.setAttribute('aria-label','Track '+number(i)+(alternate?' · Alternate':''))
  const canvas=document.createElement('canvas')
  canvas.width=272;canvas.height=24
- const tag=document.createElement('small');tag.textContent=tempo
- b.append(canvas,tag)
+ b.append(canvas)
+ if(alternate)b.className='alternate'
  return b
 })
+function showAlternates(show){
+ $('loops').classList.toggle('expanded',show)
+ $('alternates').setAttribute('aria-pressed',show)
+ $('alternates').textContent=show?'Hide alternates':'Show alternates'
+ $('loops').scrollTop=show?$('loops').scrollHeight:0
+}
+$('alternates').onclick=()=>showAlternates(!$('loops').classList.contains('expanded'))
+if(loopLibrary[pattern].alternate)showAlternates(true)
+else $('loops').scrollTop=loopButtons[pattern].offsetTop
 function drawLoop(i){
  const ctx=loopButtons[i].querySelector('canvas').getContext('2d')
  ctx.clearRect(0,0,272,24)
@@ -592,7 +602,7 @@ function buildMixer(){
  control(controls,mix,'release','Release',20,600,x=>x+' ms')
  $('bypass').onclick=()=>{bypass=!bypass;switches()}
  $('pulse').onclick=()=>{
-  kit=6;selectTrack(loopLibrary.findIndex(l=>l.source===8));if(!externalClock&&!playing)bpm=165;$('bpm').value=bpm
+  kit=6;selectTrack(loopLibrary.findIndex(l=>l.source===8))
   if(!playing&&!externalClock)page=index=0
   bypass=false
   const previous=mix.channels

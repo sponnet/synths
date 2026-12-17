@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const code=['drums','loops'].map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n')
 const {phrases,sequence,loopLibrary,loopRows}=new Function(code+'\nreturn {phrases,sequence,loopLibrary,loopRows}')()
 assert.equal(phrases.length,50)
-assert.equal(loopLibrary.length,20)
+assert.equal(loopLibrary.length,50)
 const seen=new Set()
 for(const [i,{source,bars}] of loopLibrary.entries()){
  assert.match(bars,/^[1-8]{8}$/)
@@ -19,5 +19,17 @@ for(const [i,{source,bars}] of loopLibrary.entries()){
  assert(slices.slice(5,7).every(s=>slices.slice(0,5).includes(s)),'Early fill on track '+(i+1))
  seen.add(JSON.stringify(rows))
 }
-assert.equal(seen.size,20)
-console.log('20 distinct loops with original velocities and unique eighth bars')
+assert.equal(seen.size,50)
+console.log('50 distinct loops with original velocities and unique eighth bars')
+assert.equal(new Set(loopLibrary.map(l=>l.source)).size,phrases.length)
+assert(loopLibrary.every(l=>!('tempo' in l)))
+const main=loopLibrary.filter(l=>!l.alternate)
+assert.equal(main.length,48)
+assert.deepEqual(loopLibrary.slice(0,48),main)
+assert(main.every((track,i)=>!i||track.score<=main[i-1].score))
+const hits=loopLibrary.map((_,i)=>loopRows(i).flat().map(Boolean))
+for(const [i,row] of hits.entries()){
+ const distances=hits.slice(0,48).map((other,j)=>i===j?Infinity:row.reduce((d,h,k)=>d+(h!==other[k]),0))
+ assert.equal(Math.min(...distances)<=6,loopLibrary[i].alternate)
+}
+console.log('48 ranked grooves and two near-duplicate alternates, no pattern BPM')
