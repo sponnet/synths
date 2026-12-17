@@ -96,7 +96,8 @@ Click **Pulse · 165 BPM**, then **Start**. Compare **Dry only** with the full m
 Choose one of 20 numbered eight-bar loops. Each button shows a six-lane preview and the source BPM. The loops use whole bars from the earlier collection, with the turnaround in bar eight. Jam retains all 50 source patterns. Run `node tests/loops.cjs` to check the source bars.
 
 - While stopped, choosing a track loads its tempo. Use **Load … kit** to recall its suggested sound where available.
-- During playback, a selection queues the next loop at the eight-bar boundary and keeps the current BPM and kit. Select another track to replace the queue or click **Cancel queue**.
+- Double-click any track to start immediately from bar one at its listed BPM, keeping the current kit and clearing the queue. This switches external MIDI clock to internal timing. Re-enable **Clock & transport** to follow MIDI again.
+- During playback, a single click queues the next loop at the eight-bar boundary and keeps the current BPM and kit. Select another track to replace the queue or click **Cancel queue**.
 - Loop edits use separate browser storage. The former arrangement data remains in its previous storage key.
 
 Hold **Empty** or **Fill** during playback with a mouse, touch or keyboard. While held, the step grid shows the original hits in grey and live hits in color. Split cells show two 32nd notes. Release to return to the original groove at the current position. If you hold both, the most recently pressed wins. Temporary hats, snares and toms can sound even if their pattern lanes are muted, so you can perform over a kick-only loop. Mixer routing still applies. These gestures leave your mutes, queued track, edits and WAV exports unchanged.

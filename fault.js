@@ -235,8 +235,20 @@ function selectTrack(i){
  if(!externalClock){bpm=loopLibrary[i].tempo;$('bpm').value=bpm;updateMix()}
  showPattern();save()
 }
+function launchTrack(i){
+ // A track's own tempo requires local transport. Keep the MIDI port open.
+ if(externalClock){
+  $('sync').checked=false
+  syncMode()
+ }else pause()
+ selectTrack(i)
+ toggle()
+ showStatus()
+}
 const loopButtons=loopLibrary.map(({tempo},i)=>{
  const b=btn($('loops'),number(i),()=>selectTrack(i))
+ b.ondblclick=()=>launchTrack(i)
+ b.title='Double-click to start from bar 1 at '+tempo+' BPM using the internal clock'
  b.setAttribute('aria-label','Track '+number(i)+' · '+tempo+' BPM')
  const canvas=document.createElement('canvas')
  canvas.width=272;canvas.height=24
