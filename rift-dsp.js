@@ -36,7 +36,7 @@ class InputLfo {
   this.slowDecay=Math.exp(-1/(rate*.09))
   this.slew=1-Math.exp(-1/(rate*.0015))
  }
- step(mag,threshold,p,settings){
+ step(mag,threshold,p,settings,hz){
   this.fast=Math.max(mag,this.fast*this.fastDecay)
   this.slow=Math.max(mag,this.slow*this.slowDecay)
   this.lock-=this.dt
@@ -53,7 +53,7 @@ class InputLfo {
    const x=this.phase
    wave=settings.hitWave===0?Math.sin(2*Math.PI*x):
     settings.hitWave===1?1-4*Math.abs(x-.5):settings.hitWave===2?1-2*x:x<.5?1:-1
-   this.phase+=this.dt*p.hitRate
+   this.phase+=this.dt*hz
    if(this.phase>=1){
     this.phase--
     this.running=!!settings.hitLoop
@@ -98,7 +98,10 @@ export class Bank {
   const threshold=10**(p.hitThreshold/20)
   if(!enabled&&this.hitActive)this.hit=new InputLfo(sr)
   this.hitActive=enabled
-  const drive=10**(p.drive/20),gain=10**(p.level/20)
+  const {bpm,division,hitDivision}=this.target
+  const hz=division?bpm/(60*division):p.rate
+  const hitHz=hitDivision?bpm/(60*hitDivision):p.hitRate
+  const gain=10**(p.level/20)
   const slew=ms=>1-Math.exp(-1000/(sr*ms))
   const attack=slew(p.attack),decay=slew(p.decay),release=slew(p.release)
   const rise=slew(p.rise),fall=slew(p.fall),dcPole=Math.exp(-2*Math.PI*22/sr)
@@ -110,7 +113,7 @@ export class Bank {
     if(mag>this.follow*2+.06&&this.pulse<=0&&p.sense>0&&mag>1-p.sense*.01)this.trigger()
     this.follow+=(mag-this.follow)*(mag>this.follow ? .01 : .0004)
    }
-   this.phase+=p.rate*dt
+   this.phase+=hz*dt
    if(this.phase>=1){
     this.phase--
     this.sample=this.random()
@@ -132,7 +135,7 @@ export class Bank {
    else this.env-=this.env*release
    this.vca+=gate?(1-this.vca)*rise:-this.vca*fall
    const amp=1-p.gate*.01*(1-this.vca)
-   const motion=enabled?this.hit.step(Math.abs(src),threshold,p,this.target):0
+   const motion=enabled?this.hit.step(Math.abs(src),threshold,p,this.target,hitHz):0
    const root=p.freq1*2**(p.lfo1*lfo+p.env1*this.env)
    const f1=root*2**(motion*p.hitOne)
    const f2=(ratios[link]?root*ratios[link]:p.freq2)*2**(p.lfo2*lfo+p.env2*this.env+motion*p.hitTwo)
@@ -147,12 +150,21 @@ export class Bank {
    this.burst*=1-900*dt
    const tap=this.last+(this.clocked-this.last)*p.hold*.01
    this.bias+=(tap-this.bias)*110*dt
-   const feed=(tap-this.bias)*p.feedback*.021
+   const feedback=clamp(p.feedback+p.a_feedback*lfo+p.b_feedback*motion,0,100)
+   const feed=(tap-this.bias)*feedback*.021
    const raw=external?src:mode===0?hiss:mode===1?hiss+feed:seed+feed
-   const x=clip(raw*drive*p.send*.01)
+   const drive=10**(clamp(p.drive+p.a_drive*lfo+p.b_drive*motion,-12,32)/20)
+   // External feedback returns only to the filter path, never to the dry bus.
+   const x=clip((external?raw+feed:raw)*drive*p.send*.01)
    const fm=2**(p.fm*x)
-   const a=this.a.run(x,g(f1*fm),p.res1,p.shape1,p.notch1)
-   const b=this.b.run(x+(a-x)*p.series*.01,g(f2*fm),p.res2,p.shape2,p.notch2)
+   const a=this.a.run(x,g(f1*fm),
+    clamp(p.res1+p.a_res1*lfo+p.b_res1*motion,0,100),
+    clamp(p.shape1+p.a_shape1*lfo+p.b_shape1*motion,-100,100),
+    clamp(p.notch1+p.a_notch1*lfo+p.b_notch1*motion,0,100))
+   const b=this.b.run(x+(a-x)*p.series*.01,g(f2*fm),
+    clamp(p.res2+p.a_res2*lfo+p.b_res2*motion,0,100),
+    clamp(p.shape2+p.a_shape2*lfo+p.b_shape2*motion,-100,100),
+    clamp(p.notch2+p.a_notch2*lfo+p.b_notch2*motion,0,100))
    const mix=a+(b-a)*p.balance*.01
    this.last=mode===3?b:mode===2?b*amp:mix*amp
    const wet=mix*amp*(1+(x-1)*p.am*.01)

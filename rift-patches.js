@@ -1,6 +1,16 @@
+// Matrix depths use octaves, dB or percentage points in the destination's units.
+export const routes=[
+ ['freq1','F1 Cutoff',5,'oct','lfo1','hitOne'],
+ ['res1','F1 Res',100,'%'],['shape1','F1 Shape',200,'%'],['notch1','F1 Notch',100,'%'],
+ ['freq2','F2 Cutoff',5,'oct','lfo2','hitTwo'],
+ ['res2','F2 Res',100,'%'],['shape2','F2 Shape',200,'%'],['notch2','F2 Notch',100,'%'],
+ ['drive','Drive',44,'dB'],['feedback','Feedback',100,'%']
+].map(([key,title,limit,unit,a='a_'+key,b='b_'+key])=>({key,title,limit,unit,a,b}))
+export const clockDefaults={bpm:168,division:0,hitDivision:0}
+const depths=Object.fromEntries(routes.flatMap(({a,b})=>[[a,0],[b,0]]))
 export const inputLfo={hitOn:0,hitLoop:0,hitWave:0,hitRate:4,hitThreshold:-30,hitGap:90,hitOne:2,hitTwo:-1}
 export const base={
- ...inputLfo,
+ ...depths,...clockDefaults,...inputLfo,
  mode:1,drive:6,noise:42,feedback:44,clock:2,hold:0,fm:0,am:0,
  freq1:180,res1:78,shape1:-80,notch1:0,lfo1:1,env1:2,
  freq2:620,res2:76,shape2:-24,notch2:0,lfo2:-.5,env2:0,

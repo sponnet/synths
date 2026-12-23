@@ -1,4 +1,4 @@
-import {Bank} from './rift-dsp.js?v=4'
+import {Bank} from './rift-dsp.js?v=5'
 class Rift extends AudioWorkletProcessor {
  constructor(){
   super()

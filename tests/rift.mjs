@@ -62,3 +62,25 @@ for(const sr of [44100,48000]){
  assert.deepEqual(a,sustained)
 }
 console.log('Input LFO trigger count, sustained bass, retrigger gap, dry isolation and render parity passed')
+const {routes}=await import('../rift-patches.js')
+const sr=48000,signal=Float32Array.from({length:sr},(_,i)=>.33*Math.cos(i*.052))
+const clocked={...base,mode:5,feedback:0,hitOn:1,hitLoop:1,bpm:120,division:1,hitDivision:.5,hitOne:0,hitTwo:0,lfo1:0,lfo2:0}
+const clockTest=new Bank(sr,clocked)
+clockTest.process(new Float32Array(6000),null,signal)
+assert(Math.abs(clockTest.phase-.25)<1e-8)
+assert(Math.abs(clockTest.hit.phase-.5)<1e-8)
+function testRoute(settings){
+ const bank=new Bank(sr,settings),out=new Float32Array(12000)
+ bank.process(out,null,signal)
+ assert(out.every(x=>Math.abs(x)<=.821))
+ return out
+}
+for(const {a,b,limit} of routes){
+ for(const key of [a,b]){
+  const pos=testRoute({...clocked,[key]:limit})
+  const neg=testRoute({...clocked,[key]:-limit})
+  assert(pos.some((v,i)=>Math.abs(v-neg[i])>.001),key)
+ }
+}
+testRoute({...clocked,...Object.fromEntries(routes.flatMap(({a,b,limit})=>[[a,limit],[b,limit]]))})
+console.log('All 20 bipolar modulation routes and independent tempo divisions passed')

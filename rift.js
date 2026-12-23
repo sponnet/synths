@@ -1,26 +1,28 @@
-import {Bank,ratios} from './rift-dsp.js?v=4'
-import {base,patches,inputLfo} from './rift-patches.js?v=4'
+import {Bank,ratios} from './rift-dsp.js?v=5'
+import {base,patches,inputLfo,routes,clockDefaults} from './rift-patches.js?v=5'
 const $=id=>document.getElementById(id)
 let p,patch,ctx,node,analyser,source,playing=false,recording=false,take,armed=false
 const controls=new Map(),status=s=>$('state').textContent=s
 const send=d=>node?.port.postMessage(d)
 const change=()=>send({params:p})
 const freq=(n)=>['freq'+n,'Cutoff',20,16000,'Hz',true]
-const filter=n=>[freq(n),['res'+n,'Resonance'],['shape'+n,'Shape',-100,100,v=>v===0?'BP':(v<0?'LP ':'HP ')+Math.abs(v)],['notch'+n,'Notch'],['lfo'+n,'LFO',-4,4,'oct'],['env'+n,'ADSR',-5,5,'oct']]
+const filter=n=>[freq(n),['res'+n,'Resonance'],['shape'+n,'Shape',-100,100,v=>v===0?'BP':(v<0?'LP ':'HP ')+Math.abs(v)],['notch'+n,'Notch'],['env'+n,'ADSR',-5,5,'oct']]
 const groups={
- motion:[['hitThreshold','Threshold',-60,0,'dB'],['hitGap','Gap',15,800,'ms',true],['hitRate','Rate',.1,40,'Hz',true],['hitWave','Wave',0,3,['Sine','Triangle','Saw','Square']],['hitOne','Filter 1',-5,5,'oct'],['hitTwo','Filter 2',-5,5,'oct']],
+ motion:[['hitThreshold','Threshold',-60,0,'dB'],['hitGap','Gap',15,800,'ms',true],['hitRate','Rate',.1,40,'Hz',true],['hitWave','Wave',0,3,['Sine','Triangle','Saw','Square']]],
  input:[['drive','Drive',-12,32,'dB'],['noise','Noise'],['feedback','Feedback'],['clock','Clock',-3,6,'oct'],['hold','S&H'],['fm','FM',-4,4,'oct']],
  one:filter(1),two:filter(2),
- mod:[['rate','Speed',.03,100,'Hz',true],['wave','LFO',0,3,['Triangle','Square','Random','Ramp']],['sync','Trigger',0,1,['Repeat','LFO']],['series','Series'],['balance','F1 → F2'],['link','Link',0,11,['Free','1:1','1:2','1:3','1:4','1:5','1:6','1:8','3:2','2:1','3:1','4:1']]],
+ osc:[['rate','Speed',.03,100,'Hz',true],['wave','LFO',0,3,['Triangle','Square','Random','Ramp']],['sync','Env trig',0,1,['Repeat','LFO']]],
+ mod:[['series','Series'],['balance','F1 → F2'],['link','Link',0,11,['Free','1:1','1:2','1:3','1:4','1:5','1:6','1:8','3:2','2:1','3:1','4:1']]],
  env:[['attack','Attack',1,2000,'ms',true],['decay','Decay',1,3000,'ms',true],['sustain','Sustain'],['release','Release',2,5000,'ms',true],['repeat','Repeat',0,16,v=>v?v+' Hz':'Off'],['sense','Input trig']],
  amp:[['width','Gate',1,2000,'ms',true],['rise','Attack',1,1000,'ms',true],['fall','Release',1,3500,'ms',true],['gate','AR depth'],['am','AM']],
 
 }
-// Each ring isolates one modulation source against the base cutoff.
+// Each ring isolates one modulation source against the base parameter.
 const rings=[]
-const angle=hz=>270*Math.max(0,Math.min(1,Math.log2(hz/20)/Math.log2(800)))-135
-function cutoffRings(label,button,second){
- label.classList.add('cutoff')
+function modulationRings(label,button,route,min,max){
+ const {key,a,b,unit}=route
+ const angle=v=>270*Math.max(0,Math.min(1,unit==='oct'?Math.log2(v/min)/Math.log2(max/min):(v-min)/(max-min)))-135
+ label.classList.add('modulated')
  button.insertAdjacentHTML('beforeend','<svg class="rings" viewBox="-50 -50 100 100" aria-hidden="true"></svg>')
  const svg=button.firstChild
  for(const input of [false,true]){
@@ -30,23 +32,24 @@ function cutoffRings(label,button,second){
   const point=a=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)].join(' ')
   const arc=(a,b)=>'M '+point(a)+' A '+r+' '+r+' 0 '+(b-a>180?1:0)+' 1 '+point(b)
   rail.setAttribute('d',arc(-135,135))
-  let baseHz,depth
+  let center,depth
+  const position=value=>angle(unit==='oct'?center*2**(depth*value):center+depth*value)
   rings.push({
    update(){
-    const linked=second&&p.link
-    baseHz=second?(linked?p.freq1*ratios[p.link]:p.freq2):p.freq1
-    depth=input?(second?p.hitTwo:p.hitOne):second?p.lfo2+(linked?p.lfo1:0):p.lfo1
-    const scale=2**Math.abs(depth)
-    range.setAttribute('d',arc(angle(baseHz/scale),angle(baseHz*scale)))
-    group.classList.toggle('inactive',!depth||input&&(!p.hitOn||p.mode<4))
+    const linked=key==='freq2'&&p.link
+    center=linked?p.freq1*ratios[p.link]:p[key]
+    depth=input?p[b]:p[a]+(linked?p.lfo1:0)
+    const start=position(-1),end=position(1)
+    range.setAttribute('d',arc(Math.min(start,end),Math.max(start,end)))
+    group.classList.toggle('inactive',!depth||input&&(!p.hitOn||p.mode<4)||key==='feedback'&&p.mode===0)
     if(linked){
-     button.style.setProperty('--pos',angle(baseHz)+135+'deg')
-     label.lastChild.textContent=Math.round(baseHz)+' Hz ↗'
+     button.style.setProperty('--pos',angle(center)+135+'deg')
+     label.lastChild.textContent=Math.round(center)+' Hz ↗'
     }
    },
    move(frame){
     const value=input?frame.input:frame.lfo
-    dot.setAttribute('transform','rotate('+angle(baseHz*2**(depth*value))+')')
+    dot.setAttribute('transform','rotate('+position(value)+')')
    }
   })
  }
@@ -61,15 +64,17 @@ for(const [group,list] of Object.entries(groups))for(const [key,name,min=0,max=1
  label.innerHTML='<span>'+name+'</span><button class="dial" role="slider" aria-label="'+name+'"></button><output></output>'
  $(group).append(label)
  const b=label.querySelector('button'),out=label.lastChild
- if(key==='freq1'||key==='freq2')cutoffRings(label,b,key==='freq2')
+ const route=routes.find(r=>r.key===key)
+ if(route)modulationRings(label,b,route,min,max)
  b.setAttribute('aria-valuemin',min);b.setAttribute('aria-valuemax',max)
  const fraction=()=>log?Math.log(p[key]/min)/Math.log(max/min):(p[key]-min)/(max-min)
  function paint(){
-  const v=p[key]
+  const beats=key==='rate'?p.division:key==='hitRate'?p.hitDivision:0
+  const v=beats?+(p.bpm/60/beats).toFixed(2):p[key]
   out.textContent=Array.isArray(unit)?unit[v]:typeof unit==='function'?unit(v):v+(unit==='%'?'%':' '+unit)
   b.setAttribute('aria-valuenow',v);b.setAttribute('aria-valuetext',out.textContent)
-  b.style.setProperty('--pos',fraction()*270+'deg')
-  b.disabled=key==='freq2'&&p.link!==0||key==='repeat'&&p.sync===1||key==='sense'&&p.mode<4||key==='noise'&&p.mode>1||['feedback','hold'].includes(key)&&![1,2,3].includes(p.mode)||key==='clock'&&p.mode>=4
+  b.style.setProperty('--pos',(beats?Math.log(v/min)/Math.log(max/min):fraction())*270+'deg')
+  b.disabled=key==='freq2'&&p.link!==0||key==='repeat'&&p.sync===1||key==='sense'&&p.mode<4||key==='noise'&&p.mode>1||key==='feedback'&&p.mode===0||key==='hold'&&![1,2,3].includes(p.mode)||key==='rate'&&!!p.division||key==='hitRate'&&!!p.hitDivision||key==='clock'&&p.mode>=4
  }
  function set(x){
   const u=Math.max(0,Math.min(1,x))
@@ -80,7 +85,7 @@ for(const [group,list] of Object.entries(groups))for(const [key,name,min=0,max=1
  let y,start
  b.onpointerdown=e=>{y=e.clientY;start=fraction();b.setPointerCapture(e.pointerId)}
  b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId))set(start+(y-e.clientY)/(e.shiftKey?940:145))}
- b.ondblclick=()=>{p[key]=patches[patch][key]??base[key];refresh();change()}
+ b.ondblclick=()=>{p[key]=key==='feedback'&&p.mode>=4?0:patches[patch][key]??base[key];refresh();change()}
  b.onkeydown=e=>{
   const dir={ArrowUp:1,ArrowRight:1,ArrowLeft:-1,ArrowDown:-1}[e.key]
   if(!dir&&!['Home','End'].includes(e.key))return
@@ -88,6 +93,49 @@ for(const [group,list] of Object.entries(groups))for(const [key,name,min=0,max=1
   set(dir?fraction()+dir/(Array.isArray(unit)?max:e.shiftKey?500:100):+(e.key==='End'))
  }
  controls.set(key,{paint,set,fraction})
+}
+const clocks=[['division','freqA'],['hitDivision','freqB']]
+for(const [id] of clocks){
+ for(const [text,beats] of [['Hz',0],['8 bars',32],['4 bars',16],['2 bars',8],['1 bar',4],['1/2',2],['1/4 ·',1.5],['1/4',1],['1/8 ·',.75],['1/4 T',2/3],['1/8',.5],['1/8 T',1/3],['1/16',.25],['1/32',.125]]){
+  $(id).add(new Option(text,beats))
+ }
+ $(id).onchange=()=>{p[id]=+$(id).value;refresh();change()}
+}
+$('bpm').onchange=()=>{
+ p.bpm=Math.max(30,Math.min(300,Math.round(+$('bpm').value||168)))
+ $('bpm').value=p.bpm
+ refresh();change()
+}
+const sliders=[]
+for(const {key,title,limit,unit,a,b} of routes){
+ const cell=document.createElement('div')
+ cell.innerHTML='<b>'+title+'</b>'
+ for(const param of [a,b]){
+  const label=document.createElement('label')
+  label.className=param===a?'free':'triggered'
+  label.innerHTML='<input type="range"><output></output>'
+  const slider=label.firstChild,out=label.lastChild
+  slider.id=param
+  slider.min=-limit;slider.max=limit;slider.step=unit==='oct' ? .05 : 1
+  slider.setAttribute('aria-label',(param===a?'LFO':'Input LFO')+' to '+title)
+  slider.oninput=()=>{p[param]=+slider.value;refresh();change()}
+  slider.ondblclick=()=>{slider.value=0;slider.oninput()}
+  sliders.push(()=>{
+   const v=p[param]
+   slider.value=v
+   slider.disabled=key==='feedback'&&p.mode===0
+   out.textContent=(v>0?'+':'')+v+(v?unit:'')
+   slider.setAttribute('aria-valuetext',out.textContent)
+   slider.style.setProperty('--lo',Math.min(50,50+50*v/limit)+'%')
+   slider.style.setProperty('--hi',Math.max(50,50+50*v/limit)+'%')
+  })
+  cell.append(label)
+ }
+ $('routes').append(cell)
+}
+$('clearMatrix').onclick=()=>{
+ for(const {a,b} of routes)p[a]=p[b]=0
+ refresh();change()
 }
 const mixerKeys=['dry','send','returnLevel','level']
 const externalMix={dry:80,send:75,returnLevel:65,level:-12}
@@ -114,10 +162,15 @@ for(const key of ['hitOn','hitLoop']){
 }
 let flash
 function refresh(){
+ for(const paint of sliders)paint()
+ for(const [id,out] of clocks){
+  $(id).value=p[id]
+  $(out).textContent=p[id]?(p.bpm/60/p[id]).toFixed(2)+' Hz':''
+ }
  $('hitOn').textContent=p.hitOn?'Enabled':'Enable'
  $('hitLoop').textContent=p.hitLoop?'Loop':'One shot'
  for(const key of ['hitOn','hitLoop'])$(key).setAttribute('aria-pressed',!!p[key])
- $('hitHint').textContent=p.mode<4?'Load audio or choose Live input.':p.hitOn?'Lower Threshold to catch softer hits.':'Enable to sweep on each attack.'
+ $('hitHint').textContent=p.mode<4?'Input LFO needs a file or live input.':p.hitOn?'Double-click a slider to zero it.':'Enable Input LFO to activate blue routes.'
  $('mode').value=p.mode
  $('devices').hidden=p.mode!==5
  $('live').setAttribute('aria-pressed',p.mode===5)
@@ -134,8 +187,9 @@ function refresh(){
 function choose(name){
  patch=name
  const external=p?.mode>=4
- const motion=p?Object.fromEntries(Object.keys(inputLfo).map(k=>[k,p[k]])):inputLfo
- p={...base,...patches[name],...motion,...(external?{mode:p.mode,...externalMix}:internalMix)}
+ const retained=[...Object.keys(inputLfo),...Object.keys(clockDefaults),...routes.filter(r=>r.unit!=='oct').flatMap(r=>[r.a,r.b])]
+ const motion=p?Object.fromEntries(retained.map(k=>[k,p[k]])):{}
+ p={...base,...patches[name],...motion,...(external?{mode:p.mode,feedback:p.feedback,...externalMix}:internalMix)}
  for(const b of $('patches').children)b.setAttribute('aria-pressed',b.textContent===name)
  refresh();if(playing)external?change():send({patch:p})
 }
@@ -146,7 +200,7 @@ for(const name of Object.keys(patches)){
 choose('Siren')
 $('reset').onclick=()=>choose(patch)
 $('mutate').onclick=()=>{
- for(const key of ['freq1','freq2','shape1','shape2','res1','res2','feedback','clock','rate','lfo1','env2','fm','fall']){
+ for(const key of ['freq1','freq2','shape1','shape2','res1','res2','feedback','clock','rate','env2','fm','fall']){
   const c=controls.get(key)
   c.set(c.fraction()+(Math.random()-.5)*.37)
  }
@@ -161,6 +215,8 @@ function disconnect(){
 function selectMode(mode){
  if(p.mode===5&&mode!==5)disconnect()
  if(mode===5&&playing)stop()
+ if(mode>=4&&p.mode<4)p.feedback=0
+ if(mode<4&&p.mode>=4)p.feedback=patches[patch].feedback??base.feedback
  p.mode=mode
  Object.assign(p,mixer())
  refresh()
@@ -194,7 +250,7 @@ async function audio(){
  if(!ctx)ctx=new AudioContext()
  await ctx.resume()
  if(node)return
- init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=4')
+ init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=5')
  await init
  if(node)return
  node=new AudioWorkletNode(ctx,'rift',{numberOfInputs:1,channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
@@ -268,7 +324,7 @@ $('gate').onpointerdown=e=>{$('gate').setPointerCapture(e.pointerId);gate(true)}
 $('gate').onlostpointercapture=()=>gate(false)
 window.onblur=()=>gate(false)
 window.onkeydown=e=>{
- if(e.repeat||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT')return
+ if(e.repeat||e.metaKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return
  if(e.code==='KeyT'||e.target===$('gate')&&['Space','Enter'].includes(e.code)){e.preventDefault();gate(true)}
  else if(e.code==='Space'){e.preventDefault();$('play').click()}
 }
