@@ -106,3 +106,8 @@ footer{text-align:right}
 .rings .rail{opacity:.16}
 .rings circle{fill:white;stroke:currentColor;stroke-width:1.6}
 .rings .inactive circle,.rings .inactive .range{display:none}
+
+.trace{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:8px;align-items:center;margin-bottom:12px;padding:5px 7px;background:#101210;border:1px solid #383b36;border-radius:6px}
+.trace canvas{height:64px;min-width:0}
+.trace output{display:block;text-align:center;font:600 15px var(--mono);margin-bottom:6px}
+.trace select{width:100%;font-size:11px;padding:4px 2px;background:#1a1b19}

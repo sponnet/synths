@@ -2,8 +2,10 @@ import {Bank} from './rift-dsp.js?v=5'
 class Rift extends AudioWorkletProcessor {
  constructor(){
   super()
+  this.points=new Float32Array(3*32)
+  this.used=0
   this.port.onmessage=({data:d})=>{
-   if(d.stop)this.bank=null
+   if(d.stop){this.bank=null;this.used=0}
    if(d.patch){
     this.bank=new Bank(sampleRate,d.patch)
     this.fade=0
@@ -35,10 +37,14 @@ class Rift extends AudioWorkletProcessor {
   this.bank.process(out,this.file,inputs[0]?.[0])
   if(this.bank.hit.hits>count)this.port.postMessage({transient:true})
   for(let i=0;i<out.length&&this.fade<1;i++)out[i]*=(this.fade=Math.min(1,this.fade+120/sampleRate))
-  // Sample the real oscillator state once per display frame, never per sample.
-  if(currentFrame>=this.nextDisplay){
+  // Keep one sample per audio block, batching messages at display rate.
+  this.points[this.used++]=this.bank.lfoValue
+  this.points[this.used++]=this.bank.hit.value
+  this.points[this.used++]=+(this.bank.hit.hits>count)
+  if(currentFrame>=this.nextDisplay||this.used===this.points.length){
    this.nextDisplay=currentFrame+sampleRate/60
-   this.port.postMessage({lfo:this.bank.lfoValue,input:this.bank.hit.value})
+   this.port.postMessage({points:this.points.subarray(0,this.used),step:out.length/sampleRate})
+   this.used=0
   }
   if(this.take){
    const count=Math.min(this.take.length-this.n,out.length)

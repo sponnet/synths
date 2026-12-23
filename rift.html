@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RIFT — Dual filterbank</title>
 <link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="rift.css?v=5">
+<link rel="stylesheet" href="rift.css?v=6">
 <body>
 <header>
  <div class="row"><a href="index.html">← Studio</a><h1>RIFT</h1><small>DUAL FILTERBANK</small></div>
@@ -14,11 +14,21 @@
 <div class="oscillators">
  <section class="motion free">
   <div class="row"><h2>LFO</h2><select id="division" aria-label="LFO timing"></select><small id="freqA"></small></div>
+  <div class="trace">
+   <canvas aria-label="LFO output history"></canvas>
+   <div><output aria-label="LFO output" aria-live="off">0.00</output>
+   <select aria-label="LFO history length"><option value=".25">250 ms</option><option value="2" selected>2 s</option><option value="8">8 s</option><option value="32">32 s</option></select></div>
+  </div>
   <div class="dials" id="osc"></div>
  </section>
  <section class="motion triggered">
   <div class="row"><h2><i id="led"></i> Input LFO</h2><select id="hitDivision" aria-label="Input LFO timing"></select><small id="freqB"></small>
    <button id="hitOn" aria-pressed="false">Enable</button><button id="hitLoop" aria-pressed="false">One shot</button></div>
+  <div class="trace">
+   <canvas aria-label="Input LFO output history"></canvas>
+   <div><output aria-label="Input LFO output" aria-live="off">0.00</output>
+   <select aria-label="Input LFO history length"><option value=".25">250 ms</option><option value="2" selected>2 s</option><option value="8">8 s</option><option value="32">32 s</option></select></div>
+  </div>
   <div class="dials" id="motion"></div>
  </section>
 </div>
@@ -68,5 +78,5 @@
 <p>Use Load audio for a local loop or Live input for your mic or interface. Dry goes straight to the master. Send feeds the filterbank and Return controls how much comes back. External input stays connected when switching patches. For a live input, use Record and then WAV. Record captures the actual performance, including patch changes. Render starts a fresh pass of the current settings with a trigger at the beginning. All audio stays on this device.</p></details>
 </main>
 <footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
-<script type="module" src="rift.js?v=5"></script>
+<script type="module" src="rift.js?v=6"></script>
 </body></html>

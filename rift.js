@@ -250,7 +250,7 @@ async function audio(){
  if(!ctx)ctx=new AudioContext()
  await ctx.resume()
  if(node)return
- init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=5')
+ init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=6')
  await init
  if(node)return
  node=new AudioWorkletNode(ctx,'rift',{numberOfInputs:1,channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
@@ -258,8 +258,12 @@ async function audio(){
  analyser=ctx.createAnalyser();analyser.fftSize=2048
  node.connect(analyser).connect(ctx.destination)
  node.port.onmessage=({data})=>{
-  if(data.lfo!==undefined){
-   if(playing)moveRings(data)
+  if(data.points){
+   if(playing){
+    const {points,step}=data
+    traces.forEach(t=>t.push(points,step))
+    moveRings({lfo:points.at(-3),input:points.at(-2)})
+   }
    return
   }
   if(data.transient){
@@ -304,6 +308,7 @@ function stop(){
  if(recording)send({record:false})
  send({stop:true});playing=false
  moveRings({lfo:0,input:0})
+ traces.forEach(t=>t.clear())
  disconnect()
  $('play').textContent='▶ Start';status('Stopped')
 }
@@ -376,9 +381,70 @@ $('render').onclick=async()=>{
   wav(out,rate,name)
  }finally{rendering=false;refresh()}
 }
+// The horizontal time scale follows the audio clock even when UI frames drop.
+function historyPlot(panel,channel){
+ const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d')
+ const value=panel.querySelector('output'),windowSize=panel.querySelector('select')
+ const color=getComputedStyle(panel).color
+ let samples,attacks,cursor=0,count=0,interval=0,dirty=true
+ windowSize.onchange=()=>{dirty=true}
+ function push(points,step){
+  if(step!==interval){
+   interval=step
+   samples=new Float32Array(Math.ceil(32/step)+1)
+   attacks=new Uint8Array(samples.length)
+   cursor=count=0
+  }
+  for(let i=0;i<points.length;i+=3){
+   samples[cursor]=points[i+channel]
+   attacks[cursor]=points[i+2]
+   cursor=(cursor+1)%samples.length
+   count=Math.min(samples.length,count+1)
+  }
+  dirty=true
+ }
+ function paint(){
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!dirty&&canvas.width===2*w&&canvas.height===2*h)return
+  dirty=false
+  if(canvas.width!==2*w||canvas.height!==2*h){canvas.width=w*2;canvas.height=h*2}
+  g.setTransform(2,0,0,2,0,0)
+  g.clearRect(0,0,w,h)
+  const left=20,right=w-5,mid=h/2,amp=mid-6
+  g.font='9px monospace'
+  for(const n of [1,0,-1]){
+   const y=mid-n*amp
+   g.fillStyle='#959c91';g.fillText(['−1',' 0','+1'][n+1],0,y+3)
+   g.fillStyle=n?'#282d28':'#41463f';g.fillRect(left,y,right-left,1)
+  }
+  for(let i=0;i<=8;i++){
+   g.fillStyle='#262b26';g.fillRect(left+i*(right-left)/8,5,1,h-10)
+  }
+  const dx=(right-left)*interval/Number(windowSize.value)
+  const last=count?(cursor+samples.length-1)%samples.length:0
+  const v=count?samples[last]:0
+  const str=(v>=.005?'+':'')+(Math.abs(v)<.005?0:v).toFixed(2)
+  if(value.textContent!==str)value.textContent=str
+  if(!count)return
+  g.strokeStyle=color;g.lineWidth=1.5;g.lineJoin='round';g.beginPath()
+  for(let j=0;j<count&&j*dx<=right-left;j++){
+   const k=(last-j+samples.length)%samples.length,x=right-j*dx
+   if(channel&&attacks[k]){
+    g.fillStyle='#85d5f353';g.fillRect(x,3,1,h-6)
+    g.fillStyle=color;g.fillRect(x-1,2,3,3)
+   }
+   g.lineTo(x,mid-amp*samples[k])
+  }
+  g.stroke()
+  g.beginPath();g.arc(right,mid-amp*v,2.7,0,Math.PI*2);g.fillStyle='white';g.fill()
+ }
+ return {push,paint,clear(){count=cursor=0;dirty=true}}
+}
+const traces=Array.from(document.querySelectorAll('.trace'),historyPlot)
 const canvas=$('scope'),g=canvas.getContext('2d'),data=new Float32Array(2048)
 function draw(){
  requestAnimationFrame(draw)
+ for(const trace of traces)trace.paint()
  const w=canvas.clientWidth*2,h=canvas.clientHeight*2
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  else g.clearRect(0,0,w,h)
