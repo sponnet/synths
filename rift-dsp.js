@@ -43,20 +43,20 @@ export class Bank {
   this.rand=x
   return x/2147483648
  }
- process(out,file){
+ process(out,file,input){
   const p=this.p,sr=this.rate,dt=1/sr
   const {mode,link,wave,sync}=this.target
   const speed=1-Math.exp(-out.length/(sr*.012))
   for(const key of this.keys)p[key]+=(this.target[key]-p[key])*speed
-  const fileMode=mode===4&&file?.length
+  const external=mode>=4
   const drive=10**(p.drive/20),gain=10**(p.level/20)
   const slew=ms=>1-Math.exp(-1000/(sr*ms))
   const attack=slew(p.attack),decay=slew(p.decay),release=slew(p.release)
   const rise=slew(p.rise),fall=slew(p.fall),dcPole=Math.exp(-2*Math.PI*22/sr)
   const g=f=>Math.tan(Math.PI*clamp(f*dt,12*dt,.395))
   for(let i=0;i<out.length;i++){
-   const src=fileMode?file[this.pos++%file.length]:0
-   if(fileMode){
+   const src=mode===5?(input?.[i]??0):mode===4&&file?.length?file[this.pos++%file.length]:0
+   if(external){
     const mag=Math.abs(src)
     if(mag>this.follow*2+.06&&this.pulse<=0&&p.sense>0&&mag>1-p.sense*.01)this.trigger()
     this.follow+=(mag-this.follow)*(mag>this.follow ? .01 : .0004)
@@ -96,18 +96,19 @@ export class Bank {
    const tap=this.last+(this.clocked-this.last)*p.hold*.01
    this.bias+=(tap-this.bias)*110*dt
    const feed=(tap-this.bias)*p.feedback*.021
-   const raw=fileMode?src:mode===0?hiss:mode===1?hiss+feed:seed+feed
-   const x=clip(raw*drive)
+   const raw=external?src:mode===0?hiss:mode===1?hiss+feed:seed+feed
+   const x=clip(raw*drive*p.send*.01)
    const fm=2**(p.fm*x)
    const a=this.a.run(x,g(f1*fm),p.res1,p.shape1,p.notch1)
    const b=this.b.run(x+(a-x)*p.series*.01,g(f2*fm),p.res2,p.shape2,p.notch2)
    const mix=a+(b-a)*p.balance*.01
    this.last=mode===3?b:mode===2?b*amp:mix*amp
    const wet=mix*amp*(1+(x-1)*p.am*.01)
-   const y=raw+(wet-raw)*p.wet*.01
-   this.dc=y-this.prev+dcPole*this.dc
-   this.prev=y
-   out[i]=.82*clip(this.dc*gain*1.5)
+   this.dc=wet-this.prev+dcPole*this.dc
+   this.prev=wet
+   // Keep the dry path linear and independent of drive, modulation and VCA.
+   const sum=(raw*p.dry+this.dc*p.returnLevel*1.23)*.01*gain
+   out[i]=external ? (Math.abs(sum)>.7?Math.sign(sum)*(.7+.12*clip((Math.abs(sum)-.7)/.12)):sum) : .82*clip(sum/.82)
   }
  }
 }

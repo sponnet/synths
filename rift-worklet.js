@@ -1,4 +1,4 @@
-import {Bank} from './rift-dsp.js'
+import {Bank} from './rift-dsp.js?v=2'
 class Rift extends AudioWorkletProcessor {
  constructor(){
   super()
@@ -30,7 +30,7 @@ class Rift extends AudioWorkletProcessor {
  process(inputs,outputs){
   if(!this.bank)return true
   const out=outputs[0][0]
-  this.bank.process(out,this.file)
+  this.bank.process(out,this.file,inputs[0]?.[0])
   for(let i=0;i<out.length&&this.fade<1;i++)out[i]*=(this.fade=Math.min(1,this.fade+120/sampleRate))
   if(this.take){
    const count=Math.min(this.take.length-this.n,out.length)

@@ -20,3 +20,20 @@ for(const sr of [44100,48000]){
  assert(silent.every(x=>x===0))
 }
 console.log('RIFT patches pass at 44.1 and 48 kHz, including feedback stress and live/render parity')
+const input=Float32Array.from({length:4096},(_,i)=>.18*Math.sin(i*.071))
+function route(mode,dry,send,returnLevel){
+ const out=new Float32Array(input.length)
+ const bank=new Bank(48000,{...base,mode,dry,send,returnLevel,level:0})
+ bank.process(out,mode===4?input:null,mode===5?input:null)
+ return out
+}
+for(const mode of [4,5]){
+ assert.deepEqual(route(mode,100,100,0),input)
+ assert(route(mode,0,0,100).every(v=>v===0))
+ const processed=route(mode,0,60,30)
+ assert(processed.some(v=>Math.abs(v)>.001))
+ const mix=route(mode,50,60,30)
+ assert(mix.every((v,i)=>Math.abs(v-processed[i]-input[i]*.5)<1e-6))
+}
+assert.deepEqual(route(4,80,75,65),route(5,80,75,65))
+console.log('Live and file inputs match, with independent dry, send and return paths')

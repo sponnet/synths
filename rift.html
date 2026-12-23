@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RIFT — Dual filterbank</title>
 <link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="rift.css">
+<link rel="stylesheet" href="rift.css?v=2">
 <body>
 <header>
  <div class="row"><a href="index.html">← Studio</a><h1>RIFT</h1><small>DUAL FILTERBANK</small></div>
@@ -19,15 +19,20 @@
    <option value="2">No input · Post-VCA feedback</option>
    <option value="3">No input · Pre-VCA feedback</option>
    <option value="4" disabled>Audio file · Loop</option>
+   <option value="5">Live · Mic / line in</option>
   </select>
   <input type="file" id="file" accept="audio/*" hidden>
-  <button id="load">+ Load audio</button>
+  <button id="load">+ Load audio</button> <button id="live">Live input</button>
+  <div id="devices" hidden>
+   <select id="device" aria-label="Audio input device"><option value="">Default input</option></select>
+   <small>Use headphones to avoid feedback. Start enables your input. Stop disconnects it.</small>
+  </div>
  </div>
  <div class="display">
   <canvas id="scope" aria-label="Output waveform"></canvas>
   <div class="read"><span id="state" role="status">Ready · Start at low volume</span><span id="peak">−∞ dB</span></div>
  </div>
- <div><h2>02 / Output</h2><div class="dials" id="output"></div></div>
+ <div><h2>02 / Parallel mixer</h2><div id="output"></div></div>
 </section>
 <nav id="patches" aria-label="Patches"></nav>
 <div class="rack">
@@ -42,8 +47,8 @@
 <details><summary>Playing RIFT</summary>
 <p>Choose a patch and press Start. Filter 1 sets the pitch of the noise clock. Clock shifts its rate in octaves. S&amp;H blends a stepped copy of the feedback into the loop. Push Feedback and Resonance together for sustained whistles. Noise controls the clocked source. The two feedback-only modes start with a short excitation pulse. Trigger injects another pulse and opens both envelopes. Post-VCA feedback follows the amplifier, while pre-VCA keeps ringing behind the gate.</p>
 <p>Shape sweeps from low-pass through band-pass to high-pass. Notch blends in the rejected band’s inverse response. Link tunes filter 2 relative to filter 1. Series sends filter 1 into filter 2. Balance selects the two outputs. FM uses the source to bend both cutoffs. AM multiplies the output by the source. Set Trigger to Repeat and turn Repeat to Off for manual triggering. Gate sets the trigger length in milliseconds. Drag a dial up or down, hold Shift for fine changes or double-click to restore its patch value.</p>
-<p>Load audio to loop a local file through the filters. Changing to a patch returns to its internal source. Record captures the actual performance, including patch changes. Render starts a fresh pass of the current settings with a trigger at the beginning. All audio stays on this device.</p></details>
+<p>Use Load audio for a local loop or Live input for your mic or interface. Dry goes straight to the master. Send feeds the filterbank and Return controls how much comes back. External input stays connected when switching patches. For a live input, use Record and then WAV. Record captures the actual performance, including patch changes. Render starts a fresh pass of the current settings with a trigger at the beginning. All audio stays on this device.</p></details>
 </main>
 <footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
-<script type="module" src="rift.js"></script>
+<script type="module" src="rift.js?v=2"></script>
 </body></html>

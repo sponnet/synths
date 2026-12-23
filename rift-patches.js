@@ -4,7 +4,7 @@ export const base={
  freq2:620,res2:76,shape2:-24,notch2:0,lfo2:-.5,env2:0,
  rate:1,wave:0,series:56,balance:66,link:0,sync:0,
  attack:3,decay:65,sustain:45,release:160,repeat:2,sense:56,
- width:28,rise:2,fall:190,gate:70,wet:100,level:-12
+ width:28,rise:2,fall:190,gate:70,dry:0,send:100,returnLevel:100,level:-12
 }
 export const patches={
  'Siren':{freq1:220,res1:94,noise:20,feedback:49,rate:1.75,lfo1:2,lfo2:1,env1:.5,repeat:0,gate:0,link:2,shape2:-65,res2:93},

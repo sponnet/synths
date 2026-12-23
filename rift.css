@@ -12,9 +12,9 @@ button.hot,#gate[aria-pressed=true]{color:#111;background:var(--ink);border-colo
 kbd{margin-left:5px;font:12px var(--mono);opacity:.7}
 section{padding:18px;border:1px solid var(--edge);border-radius:11px;background:var(--panel);min-width:0}
 .top,.rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.top{grid-template-columns:1.15fr 1.8fr .9fr;gap:24px;align-items:center}
+.top{grid-template-columns:1.1fr 1.4fr 1.2fr;gap:24px;align-items:center}
 #mode{width:100%;margin-bottom:8px}
-#load{font-size:11px;padding:6px 10px}
+#load,#live{font-size:11px;padding:6px 10px}
 .display{border:1px solid #3b4130;border-radius:7px;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 39px,#21261c 39px 40px),repeating-linear-gradient(0deg,#10140e 0 23px,#20261a 23px 24px)}
 canvas{height:94px;width:100%;display:block}
 .read{font:11px var(--mono);color:var(--ink);padding:7px 10px;display:flex;justify-content:space-between;background:#10140e}
@@ -24,7 +24,15 @@ nav [aria-pressed=true]{color:var(--ink);border-color:var(--ink);background:#292
 .blue{--ink:var(--blue)}
 .filter{background:linear-gradient(140deg,color-mix(in srgb,var(--ink) 6%,var(--panel)),var(--panel) 70%);border-top-color:var(--ink)}
 .dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px 6px}
-#output{grid-template-columns:1fr 1fr}
+#output{display:grid;gap:12px}
+#output label{display:grid;grid-template-columns:48px minmax(0,1fr) 54px;align-items:center;justify-items:stretch;text-align:left}
+#output output{text-align:right}
+#output input{width:100%;margin:0;accent-color:var(--ink);cursor:pointer}
+#output label:first-child{--ink:var(--blue)}
+#output label:last-child{--ink:#f4f3ec}
+#devices select{width:100%;margin:9px 0}
+#devices small{display:block;line-height:1.45}
+#live[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 label{display:grid;justify-items:center;gap:7px;letter-spacing:0;text-align:center;color:#d4d7cf}
 output{letter-spacing:0;color:var(--ink)}
 label:has(:disabled){opacity:.42}
@@ -54,8 +62,6 @@ footer{text-align:right}
  .display{grid-column:1}
  nav{grid-template-columns:repeat(3,1fr)}
  section{padding:14px}
- .top>div:last-child{display:flex;align-items:center;justify-content:space-between}
- #output{width:65%}
  #amp{padding-top:0}
  #take{width:100%}
 }
