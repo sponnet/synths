@@ -117,6 +117,7 @@ export class Bank {
     if(sync)this.trigger()
    }
    const lfo=wave===0?1-4*Math.abs(this.phase-.5):wave===1?(this.phase<.5?1:-1):wave===2?this.sample:2*this.phase-1
+   if(i===out.length-1)this.lfoValue=lfo
    this.cycle+=p.repeat*dt
    if(this.cycle>=1){
     this.cycle--

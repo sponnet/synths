@@ -1,4 +1,4 @@
-import {Bank} from './rift-dsp.js?v=3'
+import {Bank} from './rift-dsp.js?v=4'
 class Rift extends AudioWorkletProcessor {
  constructor(){
   super()
@@ -7,6 +7,7 @@ class Rift extends AudioWorkletProcessor {
    if(d.patch){
     this.bank=new Bank(sampleRate,d.patch)
     this.fade=0
+    this.nextDisplay=0
    }
    if(d.params&&this.bank)this.bank.target=d.params
    if(d.file)this.file=d.file
@@ -34,6 +35,11 @@ class Rift extends AudioWorkletProcessor {
   this.bank.process(out,this.file,inputs[0]?.[0])
   if(this.bank.hit.hits>count)this.port.postMessage({transient:true})
   for(let i=0;i<out.length&&this.fade<1;i++)out[i]*=(this.fade=Math.min(1,this.fade+120/sampleRate))
+  // Sample the real oscillator state once per display frame, never per sample.
+  if(currentFrame>=this.nextDisplay){
+   this.nextDisplay=currentFrame+sampleRate/60
+   this.port.postMessage({lfo:this.bank.lfoValue,input:this.bank.hit.value})
+  }
   if(this.take){
    const count=Math.min(this.take.length-this.n,out.length)
    this.take.set(out.subarray(0,count),this.n)

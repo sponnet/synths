@@ -77,3 +77,19 @@ footer{text-align:right}
 #motion{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:900px){.motion{grid-template-columns:1fr}}
 @media(max-width:620px){#motion{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.legend{display:flex;align-items:center;gap:16px;margin:12px 2px;color:var(--dim);font:11px var(--mono)}
+.free{color:#d39cff}
+.triggered{color:var(--blue)}
+.legend span:not(:first-child)::before{content:'';display:inline-block;width:8px;height:8px;border:2px solid currentColor;border-radius:50%;vertical-align:-2px;margin-right:5px}
+.filter .dials{align-items:center}
+.cutoff{gap:4px}
+.cutoff .dial{margin:11px 0 5px;width:clamp(44px,4.2vw,58px)}
+.cutoff:has(:disabled),.cutoff .dial:disabled{opacity:1}
+.cutoff .dial:disabled{cursor:default}
+.cutoff .dial:disabled:before{background:#242824}
+.rings{position:absolute;width:154%;height:154%;left:-27%;top:-27%;pointer-events:none;overflow:visible}
+.rings path{fill:none;stroke-width:3.8;stroke-linecap:round;stroke:currentColor}
+.rings .rail{opacity:.16}
+.rings circle{fill:white;stroke:currentColor;stroke-width:1.6}
+.rings .inactive circle,.rings .inactive .range{display:none}

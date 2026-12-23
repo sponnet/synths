@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RIFT — Dual filterbank</title>
 <link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="rift.css?v=3">
+<link rel="stylesheet" href="rift.css?v=4">
 <body>
 <header>
  <div class="row"><a href="index.html">← Studio</a><h1>RIFT</h1><small>DUAL FILTERBANK</small></div>
@@ -42,6 +42,7 @@
  </div>
  <div class="dials" id="motion"></div>
 </section>
+<div class="legend"><span>Cutoff rings</span><span class="free">LFO</span><span class="triggered">Input LFO</span></div>
 <div class="rack">
  <section><h2>03 / Input stage</h2><div class="dials" id="input"></div></section>
  <section class="filter"><h2>04 / Filter 1</h2><div class="dials" id="one"></div></section>
@@ -54,9 +55,10 @@
 <details><summary>Playing RIFT</summary>
 <p>Choose a patch and press Start. Filter 1 sets the pitch of the noise clock. Clock shifts its rate in octaves. S&amp;H blends a stepped copy of the feedback into the loop. Push Feedback and Resonance together for sustained whistles. Noise controls the clocked source. The two feedback-only modes start with a short excitation pulse. Trigger injects another pulse and opens both envelopes. Post-VCA feedback follows the amplifier, while pre-VCA keeps ringing behind the gate.</p>
 <p>Shape sweeps from low-pass through band-pass to high-pass. Notch blends in the rejected band’s inverse response. Link tunes filter 2 relative to filter 1. Series sends filter 1 into filter 2. Balance selects the two outputs. FM uses the source to bend both cutoffs. AM multiplies the output by the source. Set Trigger to Repeat and turn Repeat to Off for manual triggering. Gate sets the trigger length in milliseconds. Drag a dial up or down, hold Shift for fine changes or double-click to restore its patch value.</p>
+<p>The inner cutoff dial shows the base frequency. Each outer arc shows the range of one LFO and its moving dot shows that LFO’s contribution. Filter 2 includes the inherited LFO depth when linked. The rings exclude envelope and FM movement.</p>
 <p>Enable Input LFO to restart a filter sweep on each detected attack. Lower Threshold to catch softer hits. Gap sets the minimum interval between triggers. One shot runs one cycle per hit. Loop keeps cycling until the next attack resets the phase. Negative depths invert the sweep. The LED flashes on each trigger.</p>
 <p>Use Load audio for a local loop or Live input for your mic or interface. Dry goes straight to the master. Send feeds the filterbank and Return controls how much comes back. External input stays connected when switching patches. For a live input, use Record and then WAV. Record captures the actual performance, including patch changes. Render starts a fresh pass of the current settings with a trigger at the beginning. All audio stays on this device.</p></details>
 </main>
 <footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
-<script type="module" src="rift.js?v=3"></script>
+<script type="module" src="rift.js?v=4"></script>
 </body></html>

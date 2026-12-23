@@ -1,5 +1,5 @@
-import {Bank} from './rift-dsp.js?v=3'
-import {base,patches,inputLfo} from './rift-patches.js?v=3'
+import {Bank,ratios} from './rift-dsp.js?v=4'
+import {base,patches,inputLfo} from './rift-patches.js?v=4'
 const $=id=>document.getElementById(id)
 let p,patch,ctx,node,analyser,source,playing=false,recording=false,take,armed=false
 const controls=new Map(),status=s=>$('state').textContent=s
@@ -16,11 +16,52 @@ const groups={
  amp:[['width','Gate',1,2000,'ms',true],['rise','Attack',1,1000,'ms',true],['fall','Release',1,3500,'ms',true],['gate','AR depth'],['am','AM']],
 
 }
+// Each ring isolates one modulation source against the base cutoff.
+const rings=[]
+const angle=hz=>270*Math.max(0,Math.min(1,Math.log2(hz/20)/Math.log2(800)))-135
+function cutoffRings(label,button,second){
+ label.classList.add('cutoff')
+ button.insertAdjacentHTML('beforeend','<svg class="rings" viewBox="-50 -50 100 100" aria-hidden="true"></svg>')
+ const svg=button.firstChild
+ for(const input of [false,true]){
+  const r=input?46:39
+  svg.insertAdjacentHTML('beforeend','<g class="'+(input?'triggered':'free')+'"><path class="rail"/><path class="range"/><circle cy="-'+r+'" r="3.5"/></g>')
+  const group=svg.lastChild,[rail,range,dot]=group.children
+  const point=a=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)].join(' ')
+  const arc=(a,b)=>'M '+point(a)+' A '+r+' '+r+' 0 '+(b-a>180?1:0)+' 1 '+point(b)
+  rail.setAttribute('d',arc(-135,135))
+  let baseHz,depth
+  rings.push({
+   update(){
+    const linked=second&&p.link
+    baseHz=second?(linked?p.freq1*ratios[p.link]:p.freq2):p.freq1
+    depth=input?(second?p.hitTwo:p.hitOne):second?p.lfo2+(linked?p.lfo1:0):p.lfo1
+    const scale=2**Math.abs(depth)
+    range.setAttribute('d',arc(angle(baseHz/scale),angle(baseHz*scale)))
+    group.classList.toggle('inactive',!depth||input&&(!p.hitOn||p.mode<4))
+    if(linked){
+     button.style.setProperty('--pos',angle(baseHz)+135+'deg')
+     label.lastChild.textContent=Math.round(baseHz)+' Hz ↗'
+    }
+   },
+   move(frame){
+    const value=input?frame.input:frame.lfo
+    dot.setAttribute('transform','rotate('+angle(baseHz*2**(depth*value))+')')
+   }
+  })
+ }
+}
+let modulation={lfo:0,input:0}
+function moveRings(frame){
+ modulation=frame
+ for(const ring of rings)ring.move(frame)
+}
 for(const [group,list] of Object.entries(groups))for(const [key,name,min=0,max=100,unit='%',log=false] of list){
  const label=document.createElement('label')
  label.innerHTML='<span>'+name+'</span><button class="dial" role="slider" aria-label="'+name+'"></button><output></output>'
  $(group).append(label)
  const b=label.querySelector('button'),out=label.lastChild
+ if(key==='freq1'||key==='freq2')cutoffRings(label,b,key==='freq2')
  b.setAttribute('aria-valuemin',min);b.setAttribute('aria-valuemax',max)
  const fraction=()=>log?Math.log(p[key]/min)/Math.log(max/min):(p[key]-min)/(max-min)
  function paint(){
@@ -87,6 +128,8 @@ function refresh(){
   $(key).nextElementSibling.textContent=p[key]+(key==='level'?' dB':'%')
  }
  for(const c of controls.values())c.paint()
+ for(const ring of rings)ring.update()
+ moveRings(modulation)
 }
 function choose(name){
  patch=name
@@ -151,7 +194,7 @@ async function audio(){
  if(!ctx)ctx=new AudioContext()
  await ctx.resume()
  if(node)return
- init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=3')
+ init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=4')
  await init
  if(node)return
  node=new AudioWorkletNode(ctx,'rift',{numberOfInputs:1,channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
@@ -159,6 +202,10 @@ async function audio(){
  analyser=ctx.createAnalyser();analyser.fftSize=2048
  node.connect(analyser).connect(ctx.destination)
  node.port.onmessage=({data})=>{
+  if(data.lfo!==undefined){
+   if(playing)moveRings(data)
+   return
+  }
   if(data.transient){
    $('led').classList.add('on')
    clearTimeout(flash)
@@ -200,6 +247,7 @@ async function start(){
 function stop(){
  if(recording)send({record:false})
  send({stop:true});playing=false
+ moveRings({lfo:0,input:0})
  disconnect()
  $('play').textContent='▶ Start';status('Stopped')
 }
