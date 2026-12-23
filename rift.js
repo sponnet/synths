@@ -1,0 +1,192 @@
+import {Bank} from './rift-dsp.js'
+import {base,patches} from './rift-patches.js'
+const $=id=>document.getElementById(id)
+let p,patch,ctx,node,analyser,source,playing=false,recording=false,take,armed=false
+const controls=new Map(),status=s=>$('state').textContent=s
+const send=d=>node?.port.postMessage(d)
+const change=()=>send({params:p})
+const freq=(n)=>['freq'+n,'Cutoff',20,16000,'Hz',true]
+const filter=n=>[freq(n),['res'+n,'Resonance'],['shape'+n,'Shape',-100,100,v=>v===0?'BP':(v<0?'LP ':'HP ')+Math.abs(v)],['notch'+n,'Notch'],['lfo'+n,'LFO',-4,4,'oct'],['env'+n,'ADSR',-5,5,'oct']]
+const groups={
+ input:[['drive','Drive',-12,32,'dB'],['noise','Noise'],['feedback','Feedback'],['clock','Clock',-3,6,'oct'],['hold','S&H'],['fm','FM',-4,4,'oct']],
+ one:filter(1),two:filter(2),
+ mod:[['rate','Speed',.03,100,'Hz',true],['wave','LFO',0,3,['Triangle','Square','Random','Ramp']],['sync','Trigger',0,1,['Repeat','LFO']],['series','Series'],['balance','F1 → F2'],['link','Link',0,11,['Free','1:1','1:2','1:3','1:4','1:5','1:6','1:8','3:2','2:1','3:1','4:1']]],
+ env:[['attack','Attack',1,2000,'ms',true],['decay','Decay',1,3000,'ms',true],['sustain','Sustain'],['release','Release',2,5000,'ms',true],['repeat','Repeat',0,16,v=>v?v+' Hz':'Off'],['sense','File trig']],
+ amp:[['width','Gate',1,2000,'ms',true],['rise','Attack',1,1000,'ms',true],['fall','Release',1,3500,'ms',true],['gate','AR depth'],['am','AM']],
+ output:[['wet','Wet'],['level','Level',-42,0,'dB']]
+}
+for(const [group,list] of Object.entries(groups))for(const [key,name,min=0,max=100,unit='%',log=false] of list){
+ const label=document.createElement('label')
+ label.innerHTML='<span>'+name+'</span><button class="dial" role="slider" aria-label="'+name+'"></button><output></output>'
+ $(group).append(label)
+ const b=label.querySelector('button'),out=label.lastChild
+ b.setAttribute('aria-valuemin',min);b.setAttribute('aria-valuemax',max)
+ const fraction=()=>log?Math.log(p[key]/min)/Math.log(max/min):(p[key]-min)/(max-min)
+ function paint(){
+  const v=p[key]
+  out.textContent=Array.isArray(unit)?unit[v]:typeof unit==='function'?unit(v):v+(unit==='%'?'%':' '+unit)
+  b.setAttribute('aria-valuenow',v);b.setAttribute('aria-valuetext',out.textContent)
+  b.style.setProperty('--pos',fraction()*270+'deg')
+  b.disabled=key==='freq2'&&p.link!==0||key==='repeat'&&p.sync===1||key==='sense'&&p.mode!==4||key==='noise'&&p.mode>1||['feedback','hold'].includes(key)&&![1,2,3].includes(p.mode)||key==='clock'&&p.mode===4
+ }
+ function set(x){
+  const u=Math.max(0,Math.min(1,x))
+  const v=log?min*(max/min)**u:min+(max-min)*u
+  p[key]=+(v.toFixed(Array.isArray(unit)?0:max<=16||log&&v<20?2:0))
+  refresh();change()
+ }
+ let y,start
+ b.onpointerdown=e=>{y=e.clientY;start=fraction();b.setPointerCapture(e.pointerId)}
+ b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId))set(start+(y-e.clientY)/(e.shiftKey?940:145))}
+ b.ondblclick=()=>{p[key]=patches[patch][key]??base[key];refresh();change()}
+ b.onkeydown=e=>{
+  const dir={ArrowUp:1,ArrowRight:1,ArrowLeft:-1,ArrowDown:-1}[e.key]
+  if(!dir&&!['Home','End'].includes(e.key))return
+  e.preventDefault()
+  set(dir?fraction()+dir/(Array.isArray(unit)?max:e.shiftKey?500:100):+(e.key==='End'))
+ }
+ controls.set(key,{paint,set,fraction})
+}
+function refresh(){
+ $('mode').value=p.mode
+ for(const c of controls.values())c.paint()
+}
+function choose(name){
+ patch=name
+ p={...base,...patches[name],level:p?.level??base.level}
+ for(const b of $('patches').children)b.setAttribute('aria-pressed',b.textContent===name)
+ refresh();if(playing)send({patch:p})
+}
+for(const name of Object.keys(patches)){
+ const b=document.createElement('button')
+ b.textContent=name;b.onclick=()=>choose(name);$('patches').append(b)
+}
+choose('Siren')
+$('reset').onclick=()=>choose(patch)
+$('mutate').onclick=()=>{
+ for(const key of ['freq1','freq2','shape1','shape2','res1','res2','feedback','clock','rate','lfo1','env2','fm','fall']){
+  const c=controls.get(key)
+  c.set(c.fraction()+(Math.random()-.5)*.37)
+ }
+ send({gate:true});send({gate:false})
+}
+$('mode').onchange=e=>{p.mode=+e.target.value;refresh();if(playing)send({patch:p})}
+let init
+async function audio(){
+ if(!ctx)ctx=new AudioContext()
+ await ctx.resume()
+ if(node)return
+ init??=ctx.audioWorklet.addModule('./rift-worklet.js')
+ await init
+ if(node)return
+ node=new AudioWorkletNode(ctx,'rift',{numberOfInputs:0,outputChannelCount:[1]})
+ node.onprocessorerror=()=>status('Audio error · reload RIFT')
+ analyser=ctx.createAnalyser();analyser.fftSize=2048
+ node.connect(analyser).connect(ctx.destination)
+ node.port.onmessage=({data})=>{
+  take=data;recording=false
+  $('rec').textContent='● Record';$('save').disabled=!take.length
+  $('take').textContent='Take · '+(take.length/ctx.sampleRate).toFixed(2)+' s'
+ }
+ if(source)send({file:source})
+}
+async function start(){
+ try{
+  await audio()
+  if(!playing)send({patch:p})
+  playing=true
+  $('play').textContent='■ Stop'
+  status('Live')
+  return true
+ }catch(e){status('Use localhost or HTTPS with AudioWorklet');console.error(e);return false}
+}
+$('play').onclick=async()=>{
+ if(!playing)return start()
+ if(recording)send({record:false})
+ send({stop:true});playing=false
+ $('play').textContent='▶ Start';status('Stopped')
+}
+$('rec').onclick=async()=>{
+ if(recording){send({record:false});return}
+ if(!await start())return
+ send({record:true});recording=true;$('rec').textContent='■ End take'
+ $('save').disabled=true
+}
+async function gate(on){
+ armed=on
+ $('gate').setAttribute('aria-pressed',on)
+ if(on&&!playing&&!(await start()))return
+ if(playing)send({gate:armed})
+}
+$('gate').onpointerdown=e=>{$('gate').setPointerCapture(e.pointerId);gate(true)}
+$('gate').onlostpointercapture=()=>gate(false)
+window.onblur=()=>gate(false)
+window.onkeydown=e=>{
+ if(e.repeat||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT')return
+ if(e.code==='KeyT'||e.target===$('gate')&&['Space','Enter'].includes(e.code)){e.preventDefault();gate(true)}
+ else if(e.code==='Space'){e.preventDefault();$('play').click()}
+}
+window.onkeyup=e=>{if(['KeyT','Space','Enter'].includes(e.code)&&armed)gate(false)}
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ try{
+  ctx??=new AudioContext()
+  const decoded=await ctx.decodeAudioData(await file.arrayBuffer())
+  const mono=new Float32Array(decoded.length)
+  for(let c=0;c<decoded.numberOfChannels;c++){
+   const channel=decoded.getChannelData(c)
+   for(let i=0;i<mono.length;i++)mono[i]+=channel[i]/decoded.numberOfChannels
+  }
+  source=mono
+  const opt=$('mode').options[4]
+  opt.disabled=false;opt.textContent='Loop · '+file.name
+  p.mode=4;refresh();send({file:source});if(playing)send({patch:p});status('File ready')
+ }catch{status('Cannot decode audio')}
+ e.target.value=''
+}
+function wav(samples,sr,name){
+ const size=samples.length*3,buffer=new ArrayBuffer(44+size+(size%2)),v=new DataView(buffer)
+ const str=(i,s)=>[...s].forEach((ch,k)=>v.setUint8(i+k,ch.charCodeAt(0)))
+ str(0,'RIFF');v.setUint32(4,buffer.byteLength-8,true);str(8,'WAVEfmt ')
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true)
+ v.setUint32(24,sr,true);v.setUint32(28,sr*3,true);v.setUint16(32,3,true);v.setUint16(34,24,true)
+ str(36,'data');v.setUint32(40,size,true)
+ for(let i=0,j=44;i<samples.length;i++,j+=3){
+  const n=Math.round(samples[i]*8388607*Math.min(1,i/(.002*sr),(samples.length-1-i)/(.005*sr)))
+  v.setUint8(j,n);v.setUint8(j+1,n>>8);v.setUint8(j+2,n>>16)
+ }
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([buffer],{type:'audio/wav'}))
+ a.download='RIFT-'+name+'.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('save').onclick=()=>wav(take,ctx.sampleRate,'take')
+$('render').onclick=async()=>{
+ const rate=ctx?.sampleRate??48000,bank=new Bank(rate,{...p}),input=source,name=patch
+ const out=new Float32Array(rate*Number($('length').value))
+ $('render').disabled=true
+ try{
+  for(let j=0;j<out.length;j+=32768){
+   bank.process(out.subarray(j,j+32768),input)
+   await new Promise(resolve=>setTimeout(resolve,0))
+  }
+  wav(out,rate,name)
+ }finally{$('render').disabled=false}
+}
+const canvas=$('scope'),g=canvas.getContext('2d'),data=new Float32Array(2048)
+function draw(){
+ requestAnimationFrame(draw)
+ const w=canvas.clientWidth*2,h=canvas.clientHeight*2
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ else g.clearRect(0,0,w,h)
+ if(playing)analyser.getFloatTimeDomainData(data)
+ else data.fill(0)
+ let peak=0
+ g.strokeStyle='#e2ed79';g.lineWidth=2;g.beginPath()
+ data.forEach((v,i)=>{g.lineTo(i*w/data.length,h*(.5-v*.55));peak=Math.max(peak,Math.abs(v))})
+ g.stroke()
+ const label=(peak?Math.round(20*Math.log10(peak)):'−∞')+' dB'
+ if($('peak').textContent!==label)$('peak').textContent=label
+}
+draw()

@@ -1,3 +1,3 @@
 [build]
-  command = "mkdir -p dist && cp index.html jam.html jam.css jam.js strata.html fault.html fault-logo.svg studio.css style.css fault.css app.js twist.js engine.js expansion.js drums.js loops.js fault.js mixer.js meter.js midi.js dist/"
+  command = "mkdir -p dist && cp index.html rift.html rift.css rift.js rift-dsp.js rift-patches.js rift-worklet.js jam.html jam.css jam.js strata.html fault.html fault-logo.svg studio.css style.css fault.css app.js twist.js engine.js expansion.js drums.js loops.js fault.js mixer.js meter.js midi.js dist/"
   publish = "dist"

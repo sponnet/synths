@@ -5,7 +5,7 @@
 <title>Studio — Instruments</title>
 <link rel="stylesheet" href="studio.css">
 <body class="home">
-<header><b class="logo">◩ &nbsp; STUDIO</b><span>01 — 02 &nbsp; / &nbsp; INSTRUMENTS</span></header>
+<header><b class="logo">◩ &nbsp; STUDIO</b><span>01 — 03 &nbsp; / &nbsp; INSTRUMENTS</span></header>
 <main>
 <h1>Synths<span>.</span></h1>
 <div class="gallery">
@@ -19,17 +19,23 @@
 <div class="art"><canvas id="pulse"></canvas><small>02 / DRUMS</small></div>
 <div class="title"><img class="fault-logo" src="fault-logo.svg" alt="FAULT"> <i>↗</i></div>
 <p>Distorted drums and eight-bar loops</p>
-<footer>23 KITS &nbsp; / &nbsp; 20 TRACKS</footer>
+<footer>23 KITS &nbsp; / &nbsp; 50 TRACKS</footer>
+</a>
+<a href="rift.html" style="--ink:#ddea78">
+<div class="art"><canvas id="rift"></canvas><small>03 / FILTERS</small></div>
+<div class="title">RIFT <i>↗</i></div>
+<p>Dual filters and no-input feedback</p>
+<footer>12 PATCHES &nbsp; / &nbsp; LIVE CAPTURE</footer>
 </a>
 </div>
 <a class="jamlink" href="jam.html"><b>Jam <span>↗</span></b><span>STRATA + FAULT &nbsp; / &nbsp; 5 SYNCED PRESETS</span></a>
 </main>
 <footer><a class="repo" href="https://github.com/sponnet/synths" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></footer>
 <script>
-for(const id of ['terrain','pulse']){
+for(const id of ['terrain','pulse','rift']){
  const canvas=document.getElementById(id),ctx=canvas.getContext('2d')
  canvas.width=1440;canvas.height=800
- const color=id==='terrain'?'#87e8c7':'#ff7848'
+ const color=id==='terrain'?'#87e8c7':id==='rift'?'#ddea78':'#ff7848'
  ctx.strokeStyle=color;ctx.fillStyle='#111211';ctx.lineWidth=2.4
  const {sin,cos,exp,PI}=Math
  if(id==='terrain'){
@@ -40,6 +46,15 @@ for(const id of ['terrain','pulse']){
     ctx.lineTo(x,y)
    }
    ctx.lineTo(1450,900);ctx.lineTo(-10,900);ctx.fill();ctx.stroke()
+  }
+ }else if(id==='rift'){
+  for(let n=0;n<56;n++){
+   ctx.beginPath()
+   for(let x=0;x<=1440;x+=3){
+    const t=x/1440,a=1/(1+((t-.29-n*.003)*22)**2),b=1/(1+((t-.76+n*.004)*29)**2)
+    ctx.lineTo(x,420+n*5-330*a-260*b+30*sin(t*16+n*.14))
+   }
+   ctx.lineTo(1440,810);ctx.lineTo(0,810);ctx.fill();ctx.stroke()
   }
  }else{
   ctx.translate(720,405)

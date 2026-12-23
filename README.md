@@ -87,6 +87,15 @@ The [sound guide](Luisterkaart.md) lists all 156 expansion sounds by bank and ke
 
 **WAV** exports the selected one-shot with its effects tail. **Export WAV** renders all layers or a selected layer for 8, 16, 32, or 64 bars. Your backing track stays out of the export.
 
+## RIFT
+
+[Open RIFT on the experiment branch](https://codex-fault-arrangements--sponnet-synths.netlify.app/rift) or open `/rift.html` on localhost. Use HTTPS or localhost for AudioWorklet. RIFT is an independent digital interpretation of a dual resonant filterbank. It uses two nonlinear state-variable filters and a clocked noise source, with no samples from the reference videos.
+
+- Start at low volume. **Siren** sweeps two linked filters. **Sputter** feeds stepped noise back through them. **Relay** uses fast LFO triggers. Turn **Link** to jump through harmonic ratios. **Impact** fires once on start and again when you press **T**.
+- Under **Excitation**, choose clocked noise, noise plus feedback, or feedback from filter 2 before or after the amplifier. **Clock** offsets the noise sampling rate relative to filter 1. **S&H** sets how much feedback is sampled at that rate. **Load audio** loops a local file summed to mono and disconnects the internal exciter.
+- **Record** captures up to 60 seconds of the performance. Click **End take**, then **WAV** to download. Starting a new recording replaces the previous take. **Render WAV** synthesizes a fresh 1–32 second pass with the current settings. Both export mono 24-bit PCM. The renderer defaults to 48 kHz until audio is initialized, then uses the audio context rate.
+- Drag a dial vertically, hold Shift for precision, or use the arrow keys. Double-click to restore a single value. **Mutate** changes several parameters without changing the output level. Space toggles playback.
+
 ## FAULT
 
 Click **Pulse**, then **Start**. Compare **Dry only** with the full mix. Try **Hollow**, **Bark**, or **Bite** on the PQ-4 card while the loop plays.
@@ -173,6 +182,7 @@ If the clock stops arriving, playback pauses. Restart transport on the source. U
 | Area | Files |
 |---|---|
 | Gallery and shared styling | `index.html`, `studio.css`, `fault-logo.svg` |
+| RIFT filterbank and capture | `rift.html`, `rift.css`, `rift.js`, `rift-dsp.js`, `rift-patches.js`, `rift-worklet.js` |
 | Shared Jam transport and pairings | `jam.html`, `jam.css`, `jam.js` |
 | STRATA interface and synthesis | `strata.html`, `style.css`, `app.js`, `engine.js`, `expansion.js`, `twist.js` |
 | FAULT interface and synthesis | `fault.html`, `fault.css`, `fault.js`, `drums.js`, `loops.js` |

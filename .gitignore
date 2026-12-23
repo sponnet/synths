@@ -5,3 +5,6 @@ node_modules/
 .env.*
 .netlify/
 dist/
+
+# Local video references only
+/sherman/

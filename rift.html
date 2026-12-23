@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIFT — Dual filterbank</title>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="rift.css">
+<body>
+<header>
+ <div class="row"><a href="index.html">← Studio</a><h1>RIFT</h1><small>DUAL FILTERBANK</small></div>
+ <div class="row"><button id="play" class="hot">▶ Start</button><button id="gate" aria-pressed="false">Trigger <kbd>T</kbd></button><button id="rec">● Record</button><button id="save" disabled>↓ WAV</button></div>
+</header>
+<main>
+<section class="top">
+ <div><h2>01 / Excitation</h2>
+  <select id="mode" aria-label="Input routing">
+   <option value="0">No input · Clocked noise</option>
+   <option value="1" selected>No input · Noise + feedback</option>
+   <option value="2">No input · Post-VCA feedback</option>
+   <option value="3">No input · Pre-VCA feedback</option>
+   <option value="4" disabled>Audio file · Loop</option>
+  </select>
+  <input type="file" id="file" accept="audio/*" hidden>
+  <button id="load">+ Load audio</button>
+ </div>
+ <div class="display">
+  <canvas id="scope" aria-label="Output waveform"></canvas>
+  <div class="read"><span id="state" role="status">Ready · Start at low volume</span><span id="peak">−∞ dB</span></div>
+ </div>
+ <div><h2>02 / Output</h2><div class="dials" id="output"></div></div>
+</section>
+<nav id="patches" aria-label="Patches"></nav>
+<div class="rack">
+ <section><h2>03 / Input stage</h2><div class="dials" id="input"></div></section>
+ <section class="filter"><h2>04 / Filter 1</h2><div class="dials" id="one"></div></section>
+ <section class="filter blue"><h2>05 / Filter 2</h2><div class="dials" id="two"></div></section>
+ <section><h2>06 / Modulation</h2><div class="dials" id="mod"></div></section>
+ <section><h2>07 / Filter envelope</h2><div class="dials" id="env"></div></section>
+ <section><h2>08 / Amplifier</h2><div class="dials" id="amp"></div></section>
+</div>
+<div class="row bottom"><button id="mutate">↝ Mutate</button><button id="reset">Reset patch</button><span id="take">Record captures live moves · 60 s max</span><span class="grow"></span><label for="length">Render</label><select id="length"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select> s <button id="render">↓ Render WAV</button></div>
+<details><summary>Playing RIFT</summary>
+<p>Choose a patch and press Start. Filter 1 sets the pitch of the noise clock. Clock shifts its rate in octaves. S&amp;H blends a stepped copy of the feedback into the loop. Push Feedback and Resonance together for sustained whistles. Noise controls the clocked source. The two feedback-only modes start with a short excitation pulse. Trigger injects another pulse and opens both envelopes. Post-VCA feedback follows the amplifier, while pre-VCA keeps ringing behind the gate.</p>
+<p>Shape sweeps from low-pass through band-pass to high-pass. Notch blends in the rejected band’s inverse response. Link tunes filter 2 relative to filter 1. Series sends filter 1 into filter 2. Balance selects the two outputs. FM uses the source to bend both cutoffs. AM multiplies the output by the source. Set Trigger to Repeat and turn Repeat to Off for manual triggering. Gate sets the trigger length in milliseconds. Drag a dial up or down, hold Shift for fine changes or double-click to restore its patch value.</p>
+<p>Load audio to loop a local file through the filters. Changing to a patch returns to its internal source. Record captures the actual performance, including patch changes. Render starts a fresh pass of the current settings with a trigger at the beginning. All audio stays on this device.</p></details>
+</main>
+<footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
+<script type="module" src="rift.js"></script>
+</body></html>
