@@ -65,3 +65,15 @@ footer{text-align:right}
  #amp{padding-top:0}
  #take{width:100%}
 }
+
+.motion{display:grid;grid-template-columns:1fr 2fr;align-items:center;margin-bottom:10px;gap:14px;--ink:var(--blue)}
+.motion h2{margin-bottom:10px}
+.motion small{display:block;margin-top:8px;line-height:1.4}
+.motion button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.motion .row{gap:6px}
+.motion .row button{min-width:88px;padding:7px}
+#led{display:inline-block;width:9px;height:9px;border-radius:50%;background:#434e51;margin-right:5px}
+#led.on{background:#b4edff;box-shadow:0 0 10px var(--ink)}
+#motion{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:900px){.motion{grid-template-columns:1fr}}
+@media(max-width:620px){#motion{grid-template-columns:repeat(3,minmax(0,1fr))}}

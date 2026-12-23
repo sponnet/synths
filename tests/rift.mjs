@@ -37,3 +37,28 @@ for(const mode of [4,5]){
 }
 assert.deepEqual(route(4,80,75,65),route(5,80,75,65))
 console.log('Live and file inputs match, with independent dry, send and return paths')
+for(const sr of [44100,48000]){
+ const settings={...base,mode:5,hitOn:1,hitRate:4,hitGap:100,hitThreshold:-24}
+ const signal=new Float32Array(sr)
+ for(const t of [0,.05,.22,.47])signal[Math.round(t*sr)]=.5
+ signal[Math.round(sr*.75)]=.01
+ const live=new Bank(sr,settings),render=new Bank(sr,{...settings,mode:4})
+ const a=new Float32Array(sr),b=new Float32Array(sr)
+ for(let i=0;i<sr;i+=128)live.process(a.subarray(i,i+128),null,signal.subarray(i,i+128))
+ render.process(b,signal)
+ assert.deepEqual(a,b)
+ assert.equal(live.hit.hits,3)
+ assert(!live.hit.running)
+ const sustained=Float32Array.from(signal,(_,i)=>.3*Math.sin(2*Math.PI*40*i/sr))
+ const loop=new Bank(sr,{...settings,hitLoop:1})
+ loop.process(a,null,sustained)
+ assert.equal(loop.hit.hits,1)
+ assert(loop.hit.running)
+ const bypass=new Bank(sr,{...settings,hitOn:0})
+ bypass.process(b,null,sustained)
+ assert(a.some((x,i)=>Math.abs(x-b[i])>.001))
+ const dry=new Bank(sr,{...settings,dry:100,returnLevel:0,level:0})
+ dry.process(a,null,sustained)
+ assert.deepEqual(a,sustained)
+}
+console.log('Input LFO trigger count, sustained bass, retrigger gap, dry isolation and render parity passed')

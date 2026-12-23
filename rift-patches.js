@@ -1,4 +1,6 @@
+export const inputLfo={hitOn:0,hitLoop:0,hitWave:0,hitRate:4,hitThreshold:-30,hitGap:90,hitOne:2,hitTwo:-1}
 export const base={
+ ...inputLfo,
  mode:1,drive:6,noise:42,feedback:44,clock:2,hold:0,fm:0,am:0,
  freq1:180,res1:78,shape1:-80,notch1:0,lfo1:1,env1:2,
  freq2:620,res2:76,shape2:-24,notch2:0,lfo2:-.5,env2:0,

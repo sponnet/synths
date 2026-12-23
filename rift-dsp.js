@@ -19,14 +19,59 @@ class Filter {
   return clip(shape+(l+h-shape)*notch*.01)
  }
 }
+// Peak envelopes detect attacks on the unprocessed input. The slower peak
+// prevents a sustained note from restarting the oscillator on every cycle.
+class InputLfo {
+ fast=0
+ slow=0
+ phase=1
+ running=false
+ ready=true
+ lock=0
+ hits=0
+ value=0
+ constructor(rate){
+  this.dt=1/rate
+  this.fastDecay=Math.exp(-1/(rate*.035))
+  this.slowDecay=Math.exp(-1/(rate*.09))
+  this.slew=1-Math.exp(-1/(rate*.0015))
+ }
+ step(mag,threshold,p,settings){
+  this.fast=Math.max(mag,this.fast*this.fastDecay)
+  this.slow=Math.max(mag,this.slow*this.slowDecay)
+  this.lock-=this.dt
+  if(this.fast<threshold*.55||this.fast<this.slow*.65)this.ready=true
+  if(this.ready&&this.lock<=0&&mag>=threshold&&mag>=this.slow*.9){
+   this.ready=false
+   this.lock=p.hitGap*.001
+   this.phase=0
+   this.running=true
+   this.hits++
+  }
+  let wave=0
+  if(this.running){
+   const x=this.phase
+   wave=settings.hitWave===0?Math.sin(2*Math.PI*x):
+    settings.hitWave===1?1-4*Math.abs(x-.5):settings.hitWave===2?1-2*x:x<.5?1:-1
+   this.phase+=this.dt*p.hitRate
+   if(this.phase>=1){
+    this.phase--
+    this.running=!!settings.hitLoop
+   }
+  }
+  this.value+=(wave-this.value)*this.slew
+  return this.value
+ }
+}
 export class Bank {
  constructor(rate,settings){
   this.rate=rate
+  this.hit=new InputLfo(rate)
   this.a=new Filter()
   this.b=new Filter()
   this.p={...settings}
   this.target=settings
-  this.keys=Object.keys(settings).filter(k=>!['mode','link','wave','sync'].includes(k))
+  this.keys=Object.keys(settings).filter(k=>!['mode','link','wave','sync','hitOn','hitLoop','hitWave'].includes(k))
   this.phase=this.clock=this.cycle=this.pos=this.env=this.vca=this.last=0
   this.rand=0x13c6ab
   this.clocked=this.bias=this.dc=this.prev=this.held=this.sample=this.follow=0
@@ -49,6 +94,10 @@ export class Bank {
   const speed=1-Math.exp(-out.length/(sr*.012))
   for(const key of this.keys)p[key]+=(this.target[key]-p[key])*speed
   const external=mode>=4
+  const enabled=external&&this.target.hitOn
+  const threshold=10**(p.hitThreshold/20)
+  if(!enabled&&this.hitActive)this.hit=new InputLfo(sr)
+  this.hitActive=enabled
   const drive=10**(p.drive/20),gain=10**(p.level/20)
   const slew=ms=>1-Math.exp(-1000/(sr*ms))
   const attack=slew(p.attack),decay=slew(p.decay),release=slew(p.release)
@@ -82,8 +131,10 @@ export class Bank {
    else this.env-=this.env*release
    this.vca+=gate?(1-this.vca)*rise:-this.vca*fall
    const amp=1-p.gate*.01*(1-this.vca)
-   const f1=p.freq1*2**(p.lfo1*lfo+p.env1*this.env)
-   const f2=(ratios[link]?f1*ratios[link]:p.freq2)*2**(p.lfo2*lfo+p.env2*this.env)
+   const motion=enabled?this.hit.step(Math.abs(src),threshold,p,this.target):0
+   const root=p.freq1*2**(p.lfo1*lfo+p.env1*this.env)
+   const f1=root*2**(motion*p.hitOne)
+   const f2=(ratios[link]?root*ratios[link]:p.freq2)*2**(p.lfo2*lfo+p.env2*this.env+motion*p.hitTwo)
    this.clock+=Math.min(.99,dt*f1*2**p.clock)
    if(this.clock>=1){
     this.clock--

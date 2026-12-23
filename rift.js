@@ -1,5 +1,5 @@
-import {Bank} from './rift-dsp.js?v=2'
-import {base,patches} from './rift-patches.js?v=2'
+import {Bank} from './rift-dsp.js?v=3'
+import {base,patches,inputLfo} from './rift-patches.js?v=3'
 const $=id=>document.getElementById(id)
 let p,patch,ctx,node,analyser,source,playing=false,recording=false,take,armed=false
 const controls=new Map(),status=s=>$('state').textContent=s
@@ -8,6 +8,7 @@ const change=()=>send({params:p})
 const freq=(n)=>['freq'+n,'Cutoff',20,16000,'Hz',true]
 const filter=n=>[freq(n),['res'+n,'Resonance'],['shape'+n,'Shape',-100,100,v=>v===0?'BP':(v<0?'LP ':'HP ')+Math.abs(v)],['notch'+n,'Notch'],['lfo'+n,'LFO',-4,4,'oct'],['env'+n,'ADSR',-5,5,'oct']]
 const groups={
+ motion:[['hitThreshold','Threshold',-60,0,'dB'],['hitGap','Gap',15,800,'ms',true],['hitRate','Rate',.1,40,'Hz',true],['hitWave','Wave',0,3,['Sine','Triangle','Saw','Square']],['hitOne','Filter 1',-5,5,'oct'],['hitTwo','Filter 2',-5,5,'oct']],
  input:[['drive','Drive',-12,32,'dB'],['noise','Noise'],['feedback','Feedback'],['clock','Clock',-3,6,'oct'],['hold','S&H'],['fm','FM',-4,4,'oct']],
  one:filter(1),two:filter(2),
  mod:[['rate','Speed',.03,100,'Hz',true],['wave','LFO',0,3,['Triangle','Square','Random','Ramp']],['sync','Trigger',0,1,['Repeat','LFO']],['series','Series'],['balance','F1 → F2'],['link','Link',0,11,['Free','1:1','1:2','1:3','1:4','1:5','1:6','1:8','3:2','2:1','3:1','4:1']]],
@@ -67,7 +68,15 @@ for(const [i,key] of mixerKeys.entries()){
  $('output').append(label)
 }
 let rendering=false
+for(const key of ['hitOn','hitLoop']){
+ $(key).onclick=()=>{p[key]=1-p[key];refresh();change()}
+}
+let flash
 function refresh(){
+ $('hitOn').textContent=p.hitOn?'Enabled':'Enable'
+ $('hitLoop').textContent=p.hitLoop?'Loop':'One shot'
+ for(const key of ['hitOn','hitLoop'])$(key).setAttribute('aria-pressed',!!p[key])
+ $('hitHint').textContent=p.mode<4?'Load audio or choose Live input.':p.hitOn?'Lower Threshold to catch softer hits.':'Enable to sweep on each attack.'
  $('mode').value=p.mode
  $('devices').hidden=p.mode!==5
  $('live').setAttribute('aria-pressed',p.mode===5)
@@ -82,7 +91,8 @@ function refresh(){
 function choose(name){
  patch=name
  const external=p?.mode>=4
- p={...base,...patches[name],...(external?{mode:p.mode,...externalMix}:internalMix)}
+ const motion=p?Object.fromEntries(Object.keys(inputLfo).map(k=>[k,p[k]])):inputLfo
+ p={...base,...patches[name],...motion,...(external?{mode:p.mode,...externalMix}:internalMix)}
  for(const b of $('patches').children)b.setAttribute('aria-pressed',b.textContent===name)
  refresh();if(playing)external?change():send({patch:p})
 }
@@ -141,7 +151,7 @@ async function audio(){
  if(!ctx)ctx=new AudioContext()
  await ctx.resume()
  if(node)return
- init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=2')
+ init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=3')
  await init
  if(node)return
  node=new AudioWorkletNode(ctx,'rift',{numberOfInputs:1,channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
@@ -149,6 +159,12 @@ async function audio(){
  analyser=ctx.createAnalyser();analyser.fftSize=2048
  node.connect(analyser).connect(ctx.destination)
  node.port.onmessage=({data})=>{
+  if(data.transient){
+   $('led').classList.add('on')
+   clearTimeout(flash)
+   flash=setTimeout(()=>$('led').classList.remove('on'),75)
+   return
+  }
   take=data;recording=false
   $('rec').textContent='● Record';$('save').disabled=!take.length
   $('take').textContent='Take · '+(take.length/ctx.sampleRate).toFixed(2)+' s'
