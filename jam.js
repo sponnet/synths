@@ -1,4 +1,5 @@
-import {base,patches} from './rift-patches.js?v=7'
+import {createEditor,waves,divisions} from './rift-editor.js?v=9'
+import {base,patches,inputLfo,routes} from './rift-patches.js?v=7'
 const $=id=>document.getElementById(id)
 const pairings=[
  ['Choir Collapse','Hollow climb'],
@@ -17,38 +18,91 @@ const channels=['s','f']
 let ctx,master,choice,state,samples,live,active,queued,playing=false,revision=0
 const buses=[]
 let rift,wet,scope,scopeData,failed=false
+const params={...base,...patches['Dry ice'],mode:5,feedback:0,hitOn:1,wave:4,division:4,hitDivision:1,
+ lfo1:1,lfo2:-.5,hitOne:-.25,hitTwo:.5}
 for(const name of Object.keys(patches))$('patch').add(new Option(name,name))
 $('patch').value='Dry ice'
-for(const [id,names] of [['wave',['Triangle','Square','Sample & hold','Saw','Sine']],['hitWave',['Sine','Triangle','Saw','Square']]]){
+for(const [id,names] of Object.entries(waves)){
  names.forEach((name,i)=>$(id).add(new Option(name,i)))
 }
-$('wave').value=4
 for(const id of ['division','hitDivision']){
- const main=id==='division'
- for(const [name,n] of [[main?'Free · patch rate':'Input hits',0],['8 bars',32],['4 bars',16],['2 bars',8],['1 bar',4],['1/2',2],['1/4',1],['1/8',.5],['1/8 triplet',1/3],['1/16',.25],['1/32',.125]]){
-  $(id).add(new Option(name,n))
- }
- $(id).value=main?4:1
+ for(const [name,n] of divisions)$(id).add(new Option(n?name:id==='division'?'Free · Hz':'Input hits',n))
 }
-function updateRift(reset=false){
- const params={...base,...patches[$('patch').value],mode:5,dry:0,send:100,returnLevel:100,feedback:0,hitOn:1,hitLoop:0}
- for(const key of ['wave','hitWave','division','hitDivision'])params[key]=+$(key).value
- const shift=+$('cut').value
- params.freq1*=2**(shift/12)
- params.freq2*=2**(shift/12)
+const panel=$('editor').attachShadow({mode:'open'})
+panel.innerHTML='<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="rift.css?v=9"><div id="lfoPanel"></div><div id="filterPanel"></div>'
+const defaults=key=>patches[$('patch').value][key]??base[key]
+const editor=createEditor(panel,params,defaults,()=>updateRift(),true)
+const menus=['wave','hitWave','division','hitDivision']
+for(const id of menus)$(id).onchange=()=>{
+ params[id]=+$(id).value
+ updateRift()
+}
+function choosePatch(reset){
+ const keep={bpm:params.bpm}
+ if(!reset){
+  for(const key of [...menus,...Object.keys(inputLfo),...routes.flatMap(r=>[r.a,r.b]),'feedback'])keep[key]=params[key]
+ }else{
+  Object.assign(keep,{hitOn:1,division:4,hitDivision:1,feedback:0})
+  $('cut').value=0
+ }
+ Object.assign(params,base,patches[$('patch').value],keep,{mode:5})
+ updateRift()
+}
+$('patch').onchange=()=>choosePatch(false)
+$('resetRift').onclick=()=>choosePatch(true)
+$('mutateRift').onclick=()=>{
+ for(const key of ['freq1','freq2','shape1','shape2','res1','res2','feedback','rate','env2','fm','fall']){
+  const control=editor.controls.get(key)
+  control.set(control.fraction()+(Math.random()-.5)*.37)
+ }
+}
+$('triggerRift').onpointerdown=e=>{
+ e.currentTarget.setPointerCapture(e.pointerId)
+ rift?.port.postMessage({gate:true})
+}
+$('triggerRift').onlostpointercapture=()=>rift?.port.postMessage({gate:false})
+$('triggerRift').onclick=e=>{
+ if(!e.detail){rift?.port.postMessage({gate:true});rift?.port.postMessage({gate:false})}
+}
+$('cut').oninput=()=>updateRift()
+$('depthA').oninput=()=>{
  params.lfo1=+$('depthA').value/100
  params.lfo2=-params.lfo1*.5
+ updateRift()
+}
+$('depthB').oninput=()=>{
  params.hitTwo=+$('depthB').value/100
  params.hitOne=-params.hitTwo*.5
+ updateRift()
+}
+function updateRift(reset=false){
+ for(const id of menus)$(id).value=params[id]
+ const shift=+$('cut').value
  $('cutValue').textContent=shift+' st'
+ $('depthA').value=params.lfo1*100
+ $('depthB').value=params.hitTwo*100
  $('depthAValue').textContent=params.lfo1.toFixed(2)+' oct'
  $('depthBValue').textContent=params.hitTwo.toFixed(2)+' oct'
- rift?.port.postMessage({params,reset})
+ editor.refresh()
+ const scale=2**(shift/12)
+ rift?.port.postMessage({params:{...params,freq1:params.freq1*scale,freq2:params.freq2*scale},reset})
+}
+function displayMotion({data}){
+ if(!$('fullRift').open)return
+ const {points,step}=data
+ for(const trace of editor.traces)trace.push(points,step)
+ editor.moveRings({lfo:points.at(-3),input:points.at(-2)})
+ panel.getElementById('led').classList.toggle('on',data.hit)
+}
+$('fullRift').ontoggle=()=>{
+ rift?.port.postMessage({monitor:$('fullRift').open})
+ for(const trace of editor.traces)trace.clear()
 }
 function clockRift(){
  if(failed)return
  const timing=group=>group&&({start:group.start,bar:group.bar})
  const bpm=active?.bpm??choice.bpm
+ params.bpm=bpm;editor.refresh()
  $('clock').textContent='Master · '+bpm+' BPM'
  rift?.port.postMessage({clock:timing(active)??{start:0,bar:240/bpm},next:timing(queued)})
 }
@@ -59,9 +113,11 @@ async function connectRift(){
   for(const id of channels)$(id+'Send').disabled=true
  }
  try{
-  await ctx.audioWorklet.addModule('./jam-rift.js')
+  await ctx.audioWorklet.addModule('./jam-rift.js?v=9')
   rift=new AudioWorkletNode(ctx,'jam-rift',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
   rift.onprocessorerror=e=>{console.error(e.message,e.filename,e.lineno);unavailable()}
+  rift.port.onmessage=displayMotion
+  rift.port.postMessage({monitor:$('fullRift').open})
   wet=ctx.createGain()
   wet.gain.value=0
   scope=ctx.createAnalyser()
@@ -72,7 +128,6 @@ async function connectRift(){
   updateRift(true);clockRift();levels()
  }catch(error){unavailable();console.error(error)}
 }
-for(const id of ['patch','wave','hitWave','division','hitDivision','cut','depthA','depthB'])$(id).oninput=()=>updateRift()
 $('wet').oninput=levels
 updateRift()
 function audio(){
@@ -275,7 +330,8 @@ const ticks=Array.from({length:128},(_,i)=>{
 let previous=-2
 function frame(){
  advance()
- if(!ctx&&previous===-1){requestAnimationFrame(frame);return}
+ if(!ctx&&previous===-1&&!$('fullRift').open){requestAnimationFrame(frame);return}
+ if($('fullRift').open)for(const trace of editor.traces)trace.paint()
  const step=active?Math.floor((ctx.currentTime-active.start)*16/active.bar)%128:-1
  if(step!==previous){
   ticks.forEach((tick,i)=>tick.className=i===step?'now':i<step?'played':'')

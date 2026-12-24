@@ -4,7 +4,14 @@ import {Bank} from './rift-dsp.js?v=8'
 class JamRift extends AudioWorkletProcessor {
  constructor(){
   super()
+  this.points=new Float32Array(96)
+  this.used=0
   this.port.onmessage=({data})=>{
+   if('monitor' in data){this.monitor=data.monitor;this.used=0}
+   if(this.bank&&'gate' in data){
+    this.bank.held=data.gate
+    if(data.gate)this.bank.trigger()
+   }
    if(data.params){
     this.params=data.params
     if(!this.bank||data.reset)this.bank=new Bank(sampleRate,this.params)
@@ -25,6 +32,7 @@ class JamRift extends AudioWorkletProcessor {
  process(inputs,outputs){
   if(!this.bank||!this.clock)return true
   const out=outputs[0][0],input=inputs[0]?.[0]
+  const before=this.bank.hit.hits
   const split=this.next?Math.round(this.next.start*sampleRate)-currentFrame:Infinity
   if(split>=out.length)this.render(out,input,currentFrame)
   else{
@@ -33,6 +41,17 @@ class JamRift extends AudioWorkletProcessor {
    this.clock=this.next
    this.next=null
    this.render(out.subarray(n),input?.subarray(n),currentFrame+n)
+  }
+  if(this.monitor){
+   const hit=this.bank.hit.hits>before
+   if(hit)this.flash=currentFrame+sampleRate*.075
+   this.points[this.used++]=this.bank.lfoValue
+   this.points[this.used++]=this.bank.hit.value
+   this.points[this.used++]=+hit
+   if(this.used>=this.points.length||this.used*out.length>=sampleRate/20){
+    this.port.postMessage({points:this.points.subarray(0,this.used),step:out.length/sampleRate,hit:currentFrame<this.flash})
+    this.used=0
+   }
   }
   return true
  }

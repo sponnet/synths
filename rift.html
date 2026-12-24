@@ -11,28 +11,7 @@
  <div class="row"><label class="tempo">BPM <input type="number" id="bpm" min="30" max="300" value="168"></label><button id="play" class="hot">▶ Start</button><button id="gate" aria-pressed="false">Trigger <kbd>T</kbd></button><button id="rec">● Record</button><button id="save" disabled>↓ WAV</button></div>
 </header>
 <main>
-<div class="oscillators">
- <section class="motion free">
-  <div class="row"><h2>LFO</h2><select id="wave" aria-label="LFO waveform"></select><select id="division" aria-label="LFO timing"></select><small id="freqA"></small></div>
-  <div class="trace">
-   <canvas aria-label="LFO output history"></canvas>
-   <div><output aria-label="LFO output" aria-live="off">0.00</output>
-   <select aria-label="LFO history length"><option value=".25">250 ms</option><option value="2" selected>2 s</option><option value="8">8 s</option><option value="32">32 s</option></select></div>
-  </div>
-  <div class="dials" id="osc"></div>
- </section>
- <section class="motion triggered">
-  <div class="row"><h2><i id="led"></i> Input LFO</h2><select id="hitWave" aria-label="Input LFO waveform"></select><select id="hitDivision" aria-label="Input LFO timing"></select><small id="freqB"></small>
-   <button id="hitOn" aria-pressed="false">Enable</button><button id="hitLoop" aria-pressed="false">One shot</button></div>
-  <div class="trace">
-   <canvas aria-label="Input LFO output history"></canvas>
-   <div><output aria-label="Input LFO output" aria-live="off">0.00</output>
-   <select aria-label="Input LFO history length"><option value=".25">250 ms</option><option value="2" selected>2 s</option><option value="8">8 s</option><option value="32">32 s</option></select></div>
-  </div>
-  <div class="dials" id="motion"></div>
- </section>
-</div>
-
+<div id="lfoPanel"></div>
 <section class="top">
  <div><h2>01 / Excitation</h2>
   <select id="mode" aria-label="Input routing">
@@ -72,18 +51,7 @@
  <div><h2>02 / Parallel mixer</h2><div id="output"></div></div>
 </section>
 <nav id="patches" aria-label="Patches"></nav>
-<section class="matrix">
- <div class="row"><h2>Modulation matrix</h2><span class="free">LFO</span><span class="triggered">Input LFO</span><small id="hitHint"></small><span class="grow"></span><button id="clearMatrix">Clear routes</button></div>
- <div id="routes"></div>
-</section>
-<div class="rack">
- <section><h2>03 / Input stage</h2><div class="dials" id="input"></div></section>
- <section class="filter"><h2>04 / Filter 1</h2><div class="dials" id="one"></div></section>
- <section class="filter blue"><h2>05 / Filter 2</h2><div class="dials" id="two"></div></section>
- <section><h2>06 / Routing</h2><div class="dials" id="mod"></div></section>
- <section><h2>07 / Filter envelope</h2><div class="dials" id="env"></div></section>
- <section><h2>08 / Amplifier</h2><div class="dials" id="amp"></div></section>
-</div>
+<div id="filterPanel"></div>
 <div class="row bottom"><button id="mutate">↝ Mutate</button><button id="reset">Reset patch</button><span id="take">Record captures live moves · 60 s max</span><span class="grow"></span><label for="length">Render</label><select id="length"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select> s <button id="render">↓ Render WAV</button></div>
 <details><summary>Playing RIFT</summary>
 <p>Choose a patch and press Start. Filter 1 sets the pitch of the noise clock. Clock shifts its rate in octaves. S&amp;H blends a stepped copy of the feedback into the loop. Push Feedback and Resonance together for sustained whistles. Noise controls the clocked source. The two feedback-only modes start with a short excitation pulse. Trigger injects another pulse and opens both envelopes. Post-VCA feedback follows the amplifier, while pre-VCA keeps ringing behind the gate.</p>
@@ -94,5 +62,5 @@
 <p>Use Load audio for a local loop or Live input for your mic or interface. Dry goes straight to the master. Send feeds the filterbank and Return controls how much comes back. External input stays connected when switching patches. For a live input, use Record and then WAV. Record captures the actual performance, including patch changes. Render starts a fresh pass of the current settings with a trigger at the beginning. All audio stays on this device.</p></details>
 </main>
 <footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
-<script type="module" src="rift.js?v=7"></script>
+<script type="module" src="rift.js?v=9"></script>
 </body></html>

@@ -57,3 +57,9 @@ footer{text-align:right}
 .rift canvas{height:48px}
 @media(max-width:930px){.rack{grid-template-columns:1fr;gap:12px}.rack>div+div{border-top:1px solid var(--edge);padding-top:10px}}
 @media(max-width:480px){header{flex-wrap:wrap}.heading{flex-wrap:wrap}.rift .row{gap:6px}}
+#fullRift{margin-top:16px;border-top:1px solid var(--edge)}
+#fullRift summary{cursor:pointer;padding:16px 0 0;font-weight:600}
+#fullRift summary small{display:inline-block;margin:4px 10px}
+#fullRift .tools{margin:14px 0;gap:8px}
+#triggerRift{touch-action:none}
+#editor{color:#f4f3ec}
