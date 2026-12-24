@@ -105,7 +105,9 @@ function updateRift(reset=false){
  $('depthBValue').textContent=params.hitTwo.toFixed(2)+' oct'
  editor.refresh()
  const scale=2**(shift/12)
- rift?.port.postMessage({params:{...params,freq1:params.freq1*scale,freq2:params.freq2*scale},reset})
+ // Give the send-only return 6 dB more gain on the way into the mix.
+ const level=sourceOn?params.level:params.level+6
+ rift?.port.postMessage({params:{...params,level,freq1:params.freq1*scale,freq2:params.freq2*scale},reset})
 }
 function displayMotion({data}){
  if(!$('fullRift').open)return
@@ -130,6 +132,9 @@ async function connectRift(){
  function unavailable(){
   failed=true
   $('patchSource').disabled=true
+  $('soloRift').disabled=true
+  $('soloRift').setAttribute('aria-pressed','false')
+  levels()
   $('clock').textContent='RIFT unavailable · dry mix only'
   for(const id of channels)$(id+'Send').disabled=true
  }
@@ -149,6 +154,10 @@ async function connectRift(){
   updateRift(true);clockRift();levels()
  }catch(error){unavailable();console.error(error)}
 }
+$('soloRift').onclick=({currentTarget:button})=>{
+ button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')!=='true')
+ levels()
+}
 $('wet').oninput=levels
 updateRift()
 function audio(){
@@ -160,30 +169,36 @@ function audio(){
   for(const id of channels){
    const gain=ctx.createGain(),scope=ctx.createAnalyser()
    scope.fftSize=1024
-   gain.connect(scope).connect(master)
+   // Mute at the channel input, then split into independent dry and send paths.
+   const dry=ctx.createGain()
+   gain.connect(scope).connect(dry).connect(master)
    const send=ctx.createGain()
    send.gain.value=0
    gain.connect(send)
-   buses.push({gain,send,scope,data:new Float32Array(scope.fftSize)})
+   buses.push({gain,dry,send,scope,data:new Float32Array(scope.fftSize)})
   }
   levels();connectRift()
  }
  if(ctx.state!=='running')ctx.resume()
 }
 function levels(){
- let sending=sourceOn
+ const solo=$('soloRift').getAttribute('aria-pressed')==='true'
+ const sources=sourceOn?['Patch']:[]
  channels.forEach((id,i)=>{
   const muted=$(id+'Mute').getAttribute('aria-pressed')==='true',level=+$(id+'Level').value
   const amount=+$(id+'Send').value
-  if(!muted&&level&&amount)sending=true
+  if(!muted&&amount)sources.push(i?'FAULT':'STRATA')
+  buses[i]?.dry.gain.setTargetAtTime(solo?0:level/100,ctx.currentTime,.009)
   $(id+'Amount').textContent=amount+'%'
   buses[i]?.send.gain.setTargetAtTime(amount/100,ctx.currentTime,.009)
   $(id+'Value').textContent=level+'%'
   $(id+'Mute').textContent=muted?'Unmute':'Mute'
-  buses[i]?.gain.gain.setTargetAtTime(muted?0:level/100,ctx.currentTime,.009)
+  buses[i]?.gain.gain.setTargetAtTime(muted?0:1,ctx.currentTime,.009)
  })
  $('wetValue').textContent=$('wet').value+'%'
- wet?.gain.setTargetAtTime(sending?+$('wet').value/100:0,ctx.currentTime,.009)
+ $('routing').textContent=failed?'RIFT unavailable':!sources.length?'No input · raise a send or enable Patch source':
+  sources.join(' + ')+' → RIFT → '+(+$('wet').value?'Master':'Return at zero')
+ wet?.gain.setTargetAtTime(sources.length?+$('wet').value/100:0,ctx.currentTime,.009)
 }
 for(const id of channels){
  $(id+'Send').oninput=levels

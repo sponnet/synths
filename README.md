@@ -34,7 +34,7 @@ The two level sliders and mute buttons work immediately. Play the pads over the 
 
 ### RIFT shared return
 
-Raise **RIFT send** on STRATA or FAULT to send its loop and pads through the same filterbank. Both sends start at zero and follow channel level and mute. The dry channels stay stereo. **Return** blends the mono filtered signal back in before master compression. **Cutoff** shifts both filters in semitones.
+Raise **RIFT send** on STRATA or FAULT to send its loop and pads through the same filterbank. Both sends start at zero. **Dry level** only controls the direct path, so you can turn it down to zero and keep feeding RIFT. **Mute** cuts both paths. **Solo RIFT** silences both dry channels while keeping the sends active. To isolate processed STRATA, turn off Patch source, set the FAULT send to zero, raise the STRATA send and Return, then enable Solo RIFT. The dry channels stay stereo. **Return** blends the mono filtered signal back in before master compression. **Cutoff** shifts both filters in semitones.
 
 Choose a note length for each LFO to lock its phase to the playing loop. The clock switches on the same downbeat as a queued pairing or tempo change. **Free · Hz** uses the adjustable rate for LFO A. **Input hits** restarts the Input LFO on attacks in the combined send. Signed depth sets the sweep in octaves. LFO A primarily moves filter 1 and the Input LFO primarily moves filter 2, each moving the other filter by half as much in the opposite direction. Linked patches also carry filter 1’s motion into filter 2.
 

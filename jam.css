@@ -64,4 +64,7 @@ footer{text-align:right}
 #triggerRift{touch-action:none}
 #editor{color:#f4f3ec}
 
-#patchSource[aria-pressed=true]{background:var(--ink);color:#17131e}
+#soloRift[aria-pressed=true],#patchSource[aria-pressed=true]{background:var(--ink);color:#17131e}
+
+.channels .dry{white-space:nowrap}
+#routing{color:var(--ink)}
