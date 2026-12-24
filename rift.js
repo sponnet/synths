@@ -1,5 +1,5 @@
-import {Bank,ratios} from './rift-dsp.js?v=5'
-import {base,patches,inputLfo,routes,clockDefaults} from './rift-patches.js?v=5'
+import {Bank,ratios} from './rift-dsp.js?v=7'
+import {base,patches,inputLfo,routes,clockDefaults,generator} from './rift-patches.js?v=7'
 const $=id=>document.getElementById(id)
 let p,patch,ctx,node,analyser,source,playing=false,recording=false,take,armed=false
 const controls=new Map(),status=s=>$('state').textContent=s
@@ -8,10 +8,10 @@ const change=()=>send({params:p})
 const freq=(n)=>['freq'+n,'Cutoff',20,16000,'Hz',true]
 const filter=n=>[freq(n),['res'+n,'Resonance'],['shape'+n,'Shape',-100,100,v=>v===0?'BP':(v<0?'LP ':'HP ')+Math.abs(v)],['notch'+n,'Notch'],['env'+n,'ADSR',-5,5,'oct']]
 const groups={
- motion:[['hitThreshold','Threshold',-60,0,'dB'],['hitGap','Gap',15,800,'ms',true],['hitRate','Rate',.1,40,'Hz',true],['hitWave','Wave',0,3,['Sine','Triangle','Saw','Square']]],
+ motion:[['hitThreshold','Threshold',-60,0,'dB'],['hitGap','Gap',15,800,'ms',true],['hitRate','Rate',.1,40,'Hz',true]],
  input:[['drive','Drive',-12,32,'dB'],['noise','Noise'],['feedback','Feedback'],['clock','Clock',-3,6,'oct'],['hold','S&H'],['fm','FM',-4,4,'oct']],
  one:filter(1),two:filter(2),
- osc:[['rate','Speed',.03,100,'Hz',true],['wave','LFO',0,3,['Triangle','Square','Random','Ramp']],['sync','Env trig',0,1,['Repeat','LFO']]],
+ osc:[['rate','Speed',.03,100,'Hz',true],['sync','Env trig',0,1,['Repeat','LFO']]],
  mod:[['series','Series'],['balance','F1 → F2'],['link','Link',0,11,['Free','1:1','1:2','1:3','1:4','1:5','1:6','1:8','3:2','2:1','3:1','4:1']]],
  env:[['attack','Attack',1,2000,'ms',true],['decay','Decay',1,3000,'ms',true],['sustain','Sustain'],['release','Release',2,5000,'ms',true],['repeat','Repeat',0,16,v=>v?v+' Hz':'Off'],['sense','Input trig']],
  amp:[['width','Gate',1,2000,'ms',true],['rise','Attack',1,1000,'ms',true],['fall','Release',1,3500,'ms',true],['gate','AR depth'],['am','AM']],
@@ -94,6 +94,35 @@ for(const [group,list] of Object.entries(groups))for(const [key,name,min=0,max=1
  }
  controls.set(key,{paint,set,fraction})
 }
+for(const [key,names] of Object.entries({wave:['Triangle','Square','Random','Ramp','Sine'],hitWave:['Sine','Triangle','Saw','Square']})){
+ for(const [index,name] of names.entries())$(key).add(new Option(name,index))
+ $(key).onchange=()=>{p[key]=+$(key).value;change()}
+}
+const sourceControls=[]
+for(const [key,title,unit,min,max,modes] of [
+ ['pitch','Pitch',' Hz',24,2400,[6,7,8,9,10,15]],
+ ['timbre','Timbre','%',0,100,[7,9,10,15]],
+ ['density','Density','/s',0,40,[14,15]],
+ ['tail','Decay',' ms',2,800,[14,15]]
+]){
+ const label=document.createElement('label')
+ label.innerHTML='<span></span><input type="range" id="'+key+'"><output></output>'
+ const slider=label.querySelector('input')
+ const log=min>0
+ slider.max=log?1000:max
+ slider.oninput=()=>{
+  p[key]=log?Math.round(min*(max/min)**(+slider.value/1000)):+slider.value
+  refresh();change()
+ }
+ slider.ondblclick=()=>{p[key]=generator[key];refresh();change()}
+ $('generator').append(label)
+ sourceControls.push(()=>{
+  label.hidden=!modes.includes(p.mode)
+  label.firstChild.textContent=key==='timbre'&&p.mode===7?'Width':title
+  slider.value=log?1000*Math.log(p[key]/min)/Math.log(max/min):p[key]
+  label.lastChild.textContent=(key==='timbre'&&p.mode===7?(5+.45*p[key]).toFixed(1):p[key])+unit
+ })
+}
 const clocks=[['division','freqA'],['hitDivision','freqB']]
 for(const [id] of clocks){
  for(const [text,beats] of [['Hz',0],['8 bars',32],['4 bars',16],['2 bars',8],['1 bar',4],['1/2',2],['1/4 ·',1.5],['1/4',1],['1/8 ·',.75],['1/4 T',2/3],['1/8',.5],['1/8 T',1/3],['1/16',.25],['1/32',.125]]){
@@ -162,6 +191,9 @@ for(const key of ['hitOn','hitLoop']){
 }
 let flash
 function refresh(){
+ $('wave').value=p.wave
+ $('hitWave').value=p.hitWave
+ for(const paint of sourceControls)paint()
  for(const paint of sliders)paint()
  for(const [id,out] of clocks){
   $(id).value=p[id]
@@ -170,7 +202,7 @@ function refresh(){
  $('hitOn').textContent=p.hitOn?'Enabled':'Enable'
  $('hitLoop').textContent=p.hitLoop?'Loop':'One shot'
  for(const key of ['hitOn','hitLoop'])$(key).setAttribute('aria-pressed',!!p[key])
- $('hitHint').textContent=p.mode<4?'Input LFO needs a file or live input.':p.hitOn?'Double-click a slider to zero it.':'Enable Input LFO to activate blue routes.'
+ $('hitHint').textContent=p.mode<4?'Input LFO needs a generator, file or live input.':p.hitOn?'Double-click a slider to zero it.':'Enable Input LFO to activate blue routes.'
  $('mode').value=p.mode
  $('devices').hidden=p.mode!==5
  $('live').setAttribute('aria-pressed',p.mode===5)
@@ -187,7 +219,7 @@ function refresh(){
 function choose(name){
  patch=name
  const external=p?.mode>=4
- const retained=[...Object.keys(inputLfo),...Object.keys(clockDefaults),...routes.filter(r=>r.unit!=='oct').flatMap(r=>[r.a,r.b])]
+ const retained=[...Object.keys(generator),...Object.keys(inputLfo),...Object.keys(clockDefaults),...routes.filter(r=>r.unit!=='oct').flatMap(r=>[r.a,r.b])]
  const motion=p?Object.fromEntries(retained.map(k=>[k,p[k]])):{}
  p={...base,...patches[name],...motion,...(external?{mode:p.mode,feedback:p.feedback,...externalMix}:internalMix)}
  for(const b of $('patches').children)b.setAttribute('aria-pressed',b.textContent===name)
@@ -250,7 +282,7 @@ async function audio(){
  if(!ctx)ctx=new AudioContext()
  await ctx.resume()
  if(node)return
- init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=6')
+ init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=7')
  await init
  if(node)return
  node=new AudioWorkletNode(ctx,'rift',{numberOfInputs:1,channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
@@ -347,7 +379,7 @@ $('file').onchange=async e=>{
    for(let i=0;i<mono.length;i++)mono[i]+=channel[i]/decoded.numberOfChannels
   }
   source=mono
-  const opt=$('mode').options[4]
+  const opt=$('mode').querySelector('[value="4"]')
   opt.disabled=false;opt.textContent='Loop · '+file.name
   send({file:source});selectMode(4);status('File ready')
  }catch{status('Cannot decode audio')}

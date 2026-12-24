@@ -84,3 +84,19 @@ for(const {a,b,limit} of routes){
 }
 testRoute({...clocked,...Object.fromEntries(routes.flatMap(({a,b,limit})=>[[a,limit],[b,limit]]))})
 console.log('All 20 bipolar modulation routes and independent tempo divisions passed')
+
+const sources=new Set()
+for(let mode=6;mode<=15;mode++){
+ const settings={...base,mode,feedback:0,dry:100,send:0,returnLevel:0,level:0}
+ const live=new Bank(sr,settings),a=new Float32Array(sr),b=new Float32Array(sr)
+ for(let i=0;i<sr;i+=128)live.process(a.subarray(i,i+128))
+ new Bank(sr,settings).process(b)
+ assert.deepEqual(a,b,'excitation '+mode)
+ assert(a.every(Number.isFinite)&&a.some(x=>Math.abs(x)>.01))
+ sources.add(a.slice(0,128).join())
+}
+assert.equal(sources.size,10)
+const sineBank=new Bank(sr,{...base,mode:5,wave:4,hitOn:1,hitWave:0,rate:1,hitRate:1})
+sineBank.process(new Float32Array(sr/4),null,new Float32Array(sr/4).fill(.4))
+assert(sineBank.lfoValue>.99&&sineBank.hit.value>.99)
+console.log('All ten excitation sources match offline renders and both LFOs support sine')

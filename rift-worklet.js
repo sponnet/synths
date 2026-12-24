@@ -1,4 +1,4 @@
-import {Bank} from './rift-dsp.js?v=5'
+import {Bank} from './rift-dsp.js?v=7'
 class Rift extends AudioWorkletProcessor {
  constructor(){
   super()
@@ -15,7 +15,7 @@ class Rift extends AudioWorkletProcessor {
    if(d.file)this.file=d.file
    if(this.bank&&'gate' in d){
     this.bank.held=d.gate
-    if(d.gate)this.bank.trigger()
+    if(d.gate){this.bank.trigger();if(this.bank.target.mode>=14)this.bank.exciter.strike()}
    }
    if(d.record===true){
     this.take=new Float32Array(sampleRate*60)

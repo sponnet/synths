@@ -63,9 +63,76 @@ class InputLfo {
   return this.value
  }
 }
+// Independent source state keeps oscillator phase and random events stable
+// when the filter patch, clock or LFO waveform changes.
+class Exciter {
+ phase=0
+ mod=0
+ seed=728197
+ energy=0
+ slow=0
+ mid=0
+ fast=0
+ constructor(rate){
+  this.dt=1/rate
+  this.coeffs=[32,280,2400].map(hz=>1-Math.exp(-2*Math.PI*hz/rate))
+ }
+ strike(){
+  this.energy=1
+  this.phase=this.mod=0
+ }
+ random(){
+  let x=this.seed
+  x^=x<<13;x^=x>>>17;x^=x<<5
+  this.seed=x
+  return x/2147483648
+ }
+ sample(mode,p,fade){
+  if(mode>=11&&mode<=13){
+   const w=this.random()
+   if(mode===11)return .45*w
+   const c=this.coeffs
+   this.slow+=(w-this.slow)*c[0]
+   if(mode===13)return .55*clip(10*this.slow)
+   this.mid+=(w-this.mid)*c[1]
+   this.fast+=(w-this.fast)*c[2]
+   return .55*clip(4*this.slow+1.6*this.mid+.6*this.fast+.19*w)
+  }
+  if(mode>=14){
+   if(this.random()+1<2*p.density*this.dt)this.strike()
+   this.energy*=fade
+   if(mode===14)return this.energy*this.random()*.8
+  }
+  const step=p.pitch*this.dt
+  this.phase=(this.phase+step)%1
+  const x=this.phase,angle=2*Math.PI*x
+  if(mode===6)return .4*Math.sin(angle)
+  if(mode===7||mode===8){
+   // Correct discontinuities in the saw and variable-width pulse.
+   if(mode===7){
+    const width=.05+p.timbre*.0045
+    return .3*((x<width?2:0)-2*width+blep(x,step)-blep((x+1-width)%1,step))
+   }
+   return .45*(2*x-1-blep(x,step))
+  }
+  this.mod=(this.mod+step*(1.01+p.timbre*.042))%1
+  const m=Math.sin(2*Math.PI*this.mod)
+  if(mode===9)return .55*Math.sin(angle)*m
+  if(mode===10)return .38*Math.sin(angle+3.8*m)
+  return this.energy*(.36*Math.sin(angle)+.28*m+.2*Math.sin(angle+4*m))
+ }
+}
+function blep(x,d){
+ if(x<d)return -((x/d-1)**2)
+ if(x>1-d)return ((x-1)/d+1)**2
+ return 0
+}
+
 export class Bank {
  constructor(rate,settings){
   this.rate=rate
+  this.exciter=new Exciter(rate)
+  this.exciter.strike()
   this.hit=new InputLfo(rate)
   this.a=new Filter()
   this.b=new Filter()
@@ -94,6 +161,7 @@ export class Bank {
   const speed=1-Math.exp(-out.length/(sr*.012))
   for(const key of this.keys)p[key]+=(this.target[key]-p[key])*speed
   const external=mode>=4
+  const fade=mode>=14?Math.exp(-1000*dt/p.tail):0
   const enabled=external&&this.target.hitOn
   const threshold=10**(p.hitThreshold/20)
   if(!enabled&&this.hitActive)this.hit=new InputLfo(sr)
@@ -107,7 +175,7 @@ export class Bank {
   const rise=slew(p.rise),fall=slew(p.fall),dcPole=Math.exp(-2*Math.PI*22/sr)
   const g=f=>Math.tan(Math.PI*clamp(f*dt,12*dt,.395))
   for(let i=0;i<out.length;i++){
-   const src=mode===5?(input?.[i]??0):mode===4&&file?.length?file[this.pos++%file.length]:0
+   const src=mode>=6?this.exciter.sample(mode,p,fade):mode===5?(input?.[i]??0):mode===4&&file?.length?file[this.pos++%file.length]:0
    if(external){
     const mag=Math.abs(src)
     if(mag>this.follow*2+.06&&this.pulse<=0&&p.sense>0&&mag>1-p.sense*.01)this.trigger()
@@ -119,7 +187,7 @@ export class Bank {
     this.sample=this.random()
     if(sync)this.trigger()
    }
-   const lfo=wave===0?1-4*Math.abs(this.phase-.5):wave===1?(this.phase<.5?1:-1):wave===2?this.sample:2*this.phase-1
+   const lfo=wave===0?1-4*Math.abs(this.phase-.5):wave===1?(this.phase<.5?1:-1):wave===2?this.sample:wave===4?Math.sin(2*Math.PI*this.phase):2*this.phase-1
    if(i===out.length-1)this.lfoValue=lfo
    this.cycle+=p.repeat*dt
    if(this.cycle>=1){

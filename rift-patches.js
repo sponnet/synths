@@ -9,7 +9,9 @@ export const routes=[
 export const clockDefaults={bpm:168,division:0,hitDivision:0}
 const depths=Object.fromEntries(routes.flatMap(({a,b})=>[[a,0],[b,0]]))
 export const inputLfo={hitOn:0,hitLoop:0,hitWave:0,hitRate:4,hitThreshold:-30,hitGap:90,hitOne:2,hitTwo:-1}
+export const generator={pitch:164,timbre:43,density:4,tail:55}
 export const base={
+ ...generator,
  ...depths,...clockDefaults,...inputLfo,
  mode:1,drive:6,noise:42,feedback:44,clock:2,hold:0,fm:0,am:0,
  freq1:180,res1:78,shape1:-80,notch1:0,lfo1:1,env1:2,
