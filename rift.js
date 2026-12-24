@@ -1,6 +1,6 @@
-import {createEditor} from './rift-editor.js?v=10'
-import {Bank} from './rift-dsp.js?v=10'
-import {base,patches,inputLfo,routes,clockDefaults,generator} from './rift-patches.js?v=10'
+import {createEditor} from './rift-editor.js?v=11'
+import {Bank} from './rift-dsp.js?v=11'
+import {base,patches,inputLfo,routes,clockDefaults,generator} from './rift-patches.js?v=11'
 const p={}
 const $=id=>document.getElementById(id)
 let patch,ctx,node,analyser,source,playing=false,recording=false,take,armed=false
@@ -74,7 +74,7 @@ function refresh(){
 }
 function choose(name){
  const external=p?.mode>=4
- const retained=['lfoAbs',...Object.keys(generator),...Object.keys(inputLfo),...Object.keys(clockDefaults),...routes.filter(r=>r.unit!=='oct').flatMap(r=>[r.a,r.b])]
+ const retained=['lfoPhase','lfoAbs',...Object.keys(generator),...Object.keys(inputLfo),...Object.keys(clockDefaults),...routes.filter(r=>r.unit!=='oct').flatMap(r=>[r.a,r.b])]
  const motion=patch?Object.fromEntries(retained.map(k=>[k,p[k]])):{}
  Object.assign(p,base,patches[name],motion,external?{mode:p.mode,feedback:p.feedback,...externalMix}:internalMix)
  patch=name
@@ -138,7 +138,7 @@ async function audio(){
  if(!ctx)ctx=new AudioContext()
  await ctx.resume()
  if(node)return
- init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=10')
+ init??=ctx.audioWorklet.addModule('./rift-worklet.js?v=11')
  await init
  if(node)return
  node=new AudioWorkletNode(ctx,'rift',{numberOfInputs:1,channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})

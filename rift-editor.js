@@ -1,5 +1,5 @@
-import {ratios} from './rift-dsp.js?v=10'
-import {routes} from './rift-patches.js?v=10'
+import {ratios} from './rift-dsp.js?v=11'
+import {routes} from './rift-patches.js?v=11'
 
 export const waves={wave:['Triangle','Square','Random','Ramp','Sine'],hitWave:['Sine','Triangle','Saw','Square']}
 export const divisions=[['Hz',0],['8 bars',32],['4 bars',16],['2 bars',8],['1 bar',4],['1/2',2],['1/4 ·',1.5],['1/4',1],['1/8 ·',.75],['1/4 T',2/3],['1/8',.5],['1/8 T',1/3],['1/16',.25],['1/32',.125]]
@@ -46,10 +46,10 @@ export function createEditor(root,p,defaults,change,jam=false){
  const freq=(n)=>['freq'+n,'Cutoff',20,16000,'Hz',true]
  const filter=n=>[freq(n),['res'+n,'Resonance'],['shape'+n,'Shape',-100,100,v=>v===0?'BP':(v<0?'LP ':'HP ')+Math.abs(v)],['notch'+n,'Notch'],['env'+n,'ADSR',-5,5,'oct']]
  const groups={
-  motion:[['hitThreshold','Threshold',-60,0,'dB'],['hitGap','Gap',15,800,'ms',true],['hitRate','Rate',.1,40,'Hz',true]],
+  motion:[['hitThreshold','Threshold',-60,0,'dB'],['hitGap','Gap',15,800,'ms',true],['hitRate','Rate',.1,40,'Hz',true],['hitPhase','Phase',0,360,v=>v+'°']],
   input:[['drive','Drive',-12,32,'dB'],['noise','Noise'],['feedback','Feedback'],['clock','Clock',-3,6,'oct'],['hold','S&H'],['fm','FM',-4,4,'oct']],
   one:filter(1),two:filter(2),
-  osc:[['rate','Speed',.03,100,'Hz',true],['sync','Env trig',0,1,['Repeat','LFO']]],
+  osc:[['rate','Speed',.03,100,'Hz',true],['lfoPhase','Phase',0,360,v=>v+'°'],['sync','Env trig',0,1,['Repeat','LFO']]],
   mod:[['series','Series'],['balance','F1 → F2'],['link','Link',0,11,['Free','1:1','1:2','1:3','1:4','1:5','1:6','1:8','3:2','2:1','3:1','4:1']]],
   env:[['attack','Attack',1,2000,'ms',true],['decay','Decay',1,3000,'ms',true],['sustain','Sustain'],['release','Release',2,5000,'ms',true],['repeat','Repeat',0,16,v=>v?v+' Hz':'Off'],['sense','Input trig']],
   amp:[['width','Gate',1,2000,'ms',true],['rise','Attack',1,1000,'ms',true],['fall','Release',1,3500,'ms',true],['gate','AR depth'],['am','AM'],['amplifier','Amplifier',0,200]],
@@ -80,7 +80,7 @@ export function createEditor(root,p,defaults,change,jam=false){
      const absolute=input?p.hitAbs:p.lfoAbs
      const start=position(absolute?0:-1),end=position(1)
      range.setAttribute('d',arc(Math.min(start,end),Math.max(start,end)))
-     group.classList.toggle('inactive',!depth||input&&(!p.hitOn||p.mode<4)||key==='feedback'&&p.mode===0)
+     group.classList.toggle('inactive',!depth||input&&(!p.hitOn||(!jam&&p.mode<4))||key==='feedback'&&p.mode===0)
      if(linked){
       button.style.setProperty('--pos',angle(center)+135+'deg')
       label.lastChild.textContent=Math.round(center)+' Hz ↗'
@@ -113,7 +113,7 @@ export function createEditor(root,p,defaults,change,jam=false){
    out.textContent=Array.isArray(unit)?unit[v]:typeof unit==='function'?unit(v):v+(unit==='%'?'%':' '+unit)
    b.setAttribute('aria-valuenow',v);b.setAttribute('aria-valuetext',out.textContent)
    b.style.setProperty('--pos',(beats?Math.log(v/min)/Math.log(max/min):fraction())*270+'deg')
-   b.disabled=key==='freq2'&&p.link!==0||key==='repeat'&&p.sync===1||key==='sense'&&p.mode<4||key==='noise'&&p.mode>1||key==='feedback'&&p.mode===0||key==='hold'&&![1,2,3].includes(p.mode)||key==='rate'&&!!p.division||key==='hitRate'&&!!p.hitDivision||key==='clock'&&p.mode>=4
+   b.disabled=key==='freq2'&&p.link!==0||key==='repeat'&&p.sync===1||key==='sense'&&(!jam&&p.mode<4)||key==='noise'&&p.mode>1||key==='feedback'&&p.mode===0||key==='hold'&&![1,2,3].includes(p.mode)||key==='rate'&&!!p.division||key==='hitRate'&&!!p.hitDivision||key==='clock'&&p.mode>=4
   }
   function set(x){
    const u=Math.max(0,Math.min(1,x))
@@ -129,7 +129,7 @@ export function createEditor(root,p,defaults,change,jam=false){
    const dir={ArrowUp:1,ArrowRight:1,ArrowLeft:-1,ArrowDown:-1}[e.key]
    if(!dir&&!['Home','End'].includes(e.key))return
    e.preventDefault()
-   set(dir?fraction()+dir/(Array.isArray(unit)?max:e.shiftKey?500:100):+(e.key==='End'))
+   set(dir?fraction()+dir/(max===360?360:Array.isArray(unit)?max:e.shiftKey?500:100):+(e.key==='End'))
   }
   controls.set(key,{paint,set,fraction,button:b})
  }
@@ -194,7 +194,7 @@ export function createEditor(root,p,defaults,change,jam=false){
   $('hitOn').textContent=p.hitOn?'Enabled':'Enable'
   $('hitLoop').textContent=p.hitLoop?'Loop':'One shot'
   for(const key of ['hitOn','hitLoop'])$(key).setAttribute('aria-pressed',!!p[key])
-  $('hitHint').textContent=p.mode<4?'Input LFO needs a generator, file or live input.':p.hitOn?'Double-click a slider to zero it.':'Enable Input LFO to activate blue routes.'
+  $('hitHint').textContent=(!jam&&p.mode<4)?'Input LFO needs a generator, file or live input.':p.hitOn?'Double-click a slider to zero it.':'Enable Input LFO to activate blue routes.'
   if(jam){
    $('hitLoop').disabled=!!p.hitDivision
    if(p.hitDivision)$('hitLoop').textContent='Master sync'

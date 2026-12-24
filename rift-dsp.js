@@ -51,7 +51,7 @@ class InputLfo {
   }
   let wave=0
   if(this.running){
-   const x=this.phase
+   const x=(this.phase+settings.hitPhase/360%1)%1
    wave=settings.hitWave===0?Math.sin(2*Math.PI*x):
     settings.hitWave===1?1-4*Math.abs(x-.5):settings.hitWave===2?1-2*x:x<.5?1:-1
    this.phase+=this.dt*hz
@@ -140,7 +140,7 @@ export class Bank {
   this.b=new Filter()
   this.p={...settings}
   this.target=settings
-  this.keys=Object.keys(settings).filter(k=>!['mode','link','wave','sync','hitOn','hitLoop','hitWave','lfoAbs','hitAbs'].includes(k))
+  this.keys=Object.keys(settings).filter(k=>!['mode','link','wave','sync','hitOn','hitLoop','hitWave','lfoAbs','hitAbs','lfoPhase','hitPhase'].includes(k))
   this.phase=this.clock=this.cycle=this.pos=this.env=this.vca=this.last=0
   this.rand=0x13c6ab
   this.clocked=this.bias=this.dc=this.prev=this.held=this.sample=this.follow=0
@@ -162,7 +162,9 @@ export class Bank {
   const {mode,link,wave,sync}=this.target
   const speed=1-Math.exp(-out.length/(sr*.012))
   for(const key of this.keys)p[key]+=(this.target[key]-p[key])*speed
-  const external=mode>=4
+  const jam=beat!==undefined
+  const external=mode>=4||jam
+  const offset=this.target.lfoPhase/360%1
   const fade=mode>=14?Math.exp(-1000*dt/p.tail):0
   const enabled=external&&this.target.hitOn
   const {bpm,division,hitDivision}=this.target
@@ -184,19 +186,22 @@ export class Bank {
   const rise=slew(p.rise),fall=slew(p.fall),dcPole=Math.exp(-2*Math.PI*22/sr)
   const g=f=>Math.tan(Math.PI*clamp(f*dt,12*dt,.395))
   for(let i=0;i<out.length;i++){
-   const src=mode>=6?this.exciter.sample(mode,p,fade):mode===5?(input?.[i]??0):mode===4&&file?.length?file[this.pos++%file.length]:0
+   const src=mode>=6?this.exciter.sample(mode,p,fade):(jam||mode===5)?(input?.[i]??0):mode===4&&file?.length?file[this.pos++%file.length]:0
    if(external){
     const mag=Math.abs(src)
     if(mag>this.follow*2+.06&&this.pulse<=0&&p.sense>0&&mag>1-p.sense*.01)this.trigger()
     this.follow+=(mag-this.follow)*(mag>this.follow ? .01 : .0004)
    }
+   // Offset the waveform without moving the transport or retriggering a one-shot.
+   const previous=(this.phase+offset)%1
    this.phase+=hz*dt
-   if(this.phase>=1){
-    this.phase--
+   if(this.phase>=1)this.phase--
+   const phase=(this.phase+offset)%1
+   if(phase<previous){
     this.sample=this.random()
     if(sync)this.trigger()
    }
-   const bipolar=wave===0?1-4*Math.abs(this.phase-.5):wave===1?(this.phase<.5?1:-1):wave===2?this.sample:wave===4?Math.sin(2*Math.PI*this.phase):2*this.phase-1
+   const bipolar=wave===0?1-4*Math.abs(phase-.5):wave===1?(phase<.5?1:-1):wave===2?this.sample:wave===4?Math.sin(2*Math.PI*phase):2*phase-1
    const lfo=this.target.lfoAbs?Math.abs(bipolar):bipolar
    if(i===out.length-1)this.lfoValue=lfo
    this.cycle+=p.repeat*dt
@@ -230,10 +235,12 @@ export class Bank {
    this.bias+=(tap-this.bias)*110*dt
    const feedback=clamp(p.feedback+p.a_feedback*lfo+p.b_feedback*motion,0,100)
    const feed=(tap-this.bias)*feedback*.021
-   const raw=external?src:mode===0?hiss:mode===1?hiss+feed:seed+feed
+   // Jam can sum its two sends with the patch exciter before the filters.
+   const excitation=mode>=4?0:mode<=1?hiss:seed
+   const raw=src+excitation+(mode===0?0:feed)
    const drive=10**(clamp(p.drive+p.a_drive*lfo+p.b_drive*motion,-12,32)/20)
    // External feedback returns only to the filter path, never to the dry bus.
-   const x=clip((external?raw+feed:raw)*drive*p.send*.01)
+   const x=clip(raw*drive*p.send*.01)
    const fm=2**(p.fm*x)
    const a=this.a.run(x,g(f1*fm),
     clamp(p.res1+p.a_res1*lfo+p.b_res1*motion,0,100),
@@ -250,7 +257,7 @@ export class Bank {
    this.dc=wet-this.prev+dcPole*this.dc
    this.prev=wet
    // Keep the dry path linear and independent of drive, modulation and VCA.
-   const sum=(raw*p.dry+this.dc*volume*p.returnLevel*1.23)*.01*gain
+   const sum=((external?src:raw)*p.dry+this.dc*volume*p.returnLevel*1.23)*.01*gain
    out[i]=external ? (Math.abs(sum)>.7?Math.sign(sum)*(.7+.12*clip((Math.abs(sum)-.7)/.12)):sum) : .82*clip(sum/.82)
   }
  }

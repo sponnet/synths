@@ -111,8 +111,8 @@ footer{text-align:right}
 .trace canvas{height:64px;min-width:0}
 .trace output{display:block;text-align:center;font:600 15px var(--mono);margin-bottom:6px}
 .trace select{width:100%;font-size:11px;padding:4px 2px;background:#1a1b19}
-#osc{grid-template-columns:repeat(2,minmax(0,1fr))}
-#motion{grid-template-columns:repeat(3,minmax(0,1fr))}
+#osc{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:440px){#motion{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #generator label[hidden]{display:none}
 #generator label{grid-template-columns:55px minmax(0,1fr) 55px;justify-items:stretch;align-items:center;text-align:left;margin-bottom:8px}
 #generator input{accent-color:var(--ink);width:100%;margin:0}

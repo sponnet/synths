@@ -1,4 +1,4 @@
-import {Bank} from './rift-dsp.js?v=10'
+import {Bank} from './rift-dsp.js?v=11'
 
 // The audio thread owns the switch so a throttled UI cannot delay a downbeat.
 class JamRift extends AudioWorkletProcessor {

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jam — Studio</title>
 <link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="jam.css?v=10">
+<link rel="stylesheet" href="jam.css?v=11">
 <body>
 <header><a class="logo" href="index.html">◩ &nbsp; STUDIO</a><nav><a href="strata.html">STRATA ↗</a><a href="fault.html">FAULT ↗</a><a href="rift.html">RIFT ↗</a></nav></header>
 <main>
@@ -39,7 +39,7 @@
 </section>
 </div>
 <section class="deck rift">
-<div class="row"><strong>RIFT</strong><small>SHARED RETURN</small><output id="clock">Master · 155 BPM</output></div>
+<div class="row"><strong>RIFT</strong><small>SHARED RETURN</small><button id="patchSource" aria-pressed="false">Patch source · Off</button><output id="clock">Master · 155 BPM</output></div>
 <div class="rack">
 <div><label>Filter patch<select id="patch"></select></label>
 <label>Return<input id="wet" type="range" value="65"><output id="wetValue"></output></label>
@@ -52,10 +52,10 @@
 <label>Depth<input id="depthB" type="range" min="-500" max="500" step="5" value="50"><output id="depthBValue"></output></label></div>
 </div>
 <canvas id="rScope" width="1000" height="128" aria-label="RIFT wet return"></canvas>
-<small>Raise either RIFT send to feed the filters. Note lengths follow the master clock. Choose Input hits to retrigger on attacks.</small>
+<small>Turn on Patch source to hear RIFT alone. Raise either RIFT send to mix in that instrument. Note lengths follow the master clock. Choose Input hits to retrigger on attacks.</small>
 <details id="fullRift">
 <summary>Full RIFT editor <small>Filters · Modulation matrix · Envelopes</small></summary>
-<div class="row tools"><button id="triggerRift">Trigger</button><button id="mutateRift">Mutate</button><button id="resetRift">Reset patch</button><small>Input from Jam sends · Drag vertically · Shift for fine control · Double-click to reset</small></div>
+<div class="row tools"><button id="triggerRift">Trigger</button><button id="mutateRift">Mutate</button><button id="resetRift">Reset patch</button><small>Drag vertically · Shift for fine control · Double-click to reset</small></div>
 <div id="editor"></div>
 </details>
 </section>
@@ -63,5 +63,5 @@
 </main>
 <footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
 <script src="expansion.js"></script><script src="twist.js"></script><script src="engine.js"></script>
-<script src="drums.js"></script><script src="mixer.js"></script><script type="module" src="jam.js?v=10"></script>
+<script src="drums.js"></script><script src="mixer.js"></script><script type="module" src="jam.js?v=11"></script>
 </body></html>

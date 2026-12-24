@@ -1,5 +1,5 @@
-import {createEditor,waves,divisions} from './rift-editor.js?v=10'
-import {base,patches,inputLfo,routes} from './rift-patches.js?v=10'
+import {createEditor,waves,divisions} from './rift-editor.js?v=11'
+import {base,patches,inputLfo,routes} from './rift-patches.js?v=11'
 const $=id=>document.getElementById(id)
 const pairings=[
  ['Choir Collapse','Hollow climb'],
@@ -29,7 +29,7 @@ for(const id of ['division','hitDivision']){
  for(const [name,n] of divisions)$(id).add(new Option(n?name:id==='division'?'Free · Hz':'Input hits',n))
 }
 const panel=$('editor').attachShadow({mode:'open'})
-panel.innerHTML='<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="rift.css?v=10"><div id="lfoPanel"></div><div id="filterPanel"></div>'
+panel.innerHTML='<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="rift.css?v=11"><div id="lfoPanel"></div><div id="filterPanel"></div>'
 const defaults=key=>patches[$('patch').value][key]??base[key]
 const editor=createEditor(panel,params,defaults,()=>updateRift(),true)
 const menus=['wave','hitWave','division','hitDivision']
@@ -37,16 +37,36 @@ for(const id of menus)$(id).onchange=()=>{
  params[id]=+$(id).value
  updateRift()
 }
+let sourceOn=false,sendFeedback=0
+function sourceMode(){
+ return sourceOn?defaults('mode'):5
+}
+function setSource(on){
+ if(on===sourceOn)return
+ if(on)sendFeedback=params.feedback
+ sourceOn=on
+ params.mode=sourceMode()
+ params.feedback=on?defaults('feedback'):sendFeedback
+ $('patchSource').setAttribute('aria-pressed',String(on))
+ $('patchSource').textContent='Patch source · '+(on?'On':'Off')
+ updateRift(true)
+ levels()
+}
+$('patchSource').onclick=()=>{
+ if(!sourceOn)audio()
+ setSource(!sourceOn)
+}
 function choosePatch(reset){
  const keep={bpm:params.bpm}
  if(!reset){
-  for(const key of ['lfoAbs',...menus,...Object.keys(inputLfo),...routes.flatMap(r=>[r.a,r.b]),'feedback'])keep[key]=params[key]
+  for(const key of ['lfoPhase','lfoAbs',...menus,...Object.keys(inputLfo),...routes.flatMap(r=>[r.a,r.b]),'feedback'])keep[key]=params[key]
  }else{
   Object.assign(keep,{hitOn:1,division:4,hitDivision:1,feedback:0})
   $('cut').value=0
  }
- Object.assign(params,base,patches[$('patch').value],keep,{mode:5})
- updateRift()
+ if(sourceOn)keep.feedback=defaults('feedback')
+ Object.assign(params,base,patches[$('patch').value],keep,{mode:sourceMode()})
+ updateRift(sourceOn)
 }
 $('patch').onchange=()=>choosePatch(false)
 $('resetRift').onclick=()=>choosePatch(true)
@@ -109,11 +129,12 @@ function clockRift(){
 async function connectRift(){
  function unavailable(){
   failed=true
+  $('patchSource').disabled=true
   $('clock').textContent='RIFT unavailable · dry mix only'
   for(const id of channels)$(id+'Send').disabled=true
  }
  try{
-  await ctx.audioWorklet.addModule('./jam-rift.js?v=10')
+  await ctx.audioWorklet.addModule('./jam-rift.js?v=11')
   rift=new AudioWorkletNode(ctx,'jam-rift',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
   rift.onprocessorerror=e=>{console.error(e.message,e.filename,e.lineno);unavailable()}
   rift.port.onmessage=displayMotion
@@ -150,7 +171,7 @@ function audio(){
  if(ctx.state!=='running')ctx.resume()
 }
 function levels(){
- let sending=false
+ let sending=sourceOn
  channels.forEach((id,i)=>{
   const muted=$(id+'Mute').getAttribute('aria-pressed')==='true',level=+$(id+'Level').value
   const amount=+$(id+'Send').value
@@ -289,6 +310,7 @@ async function launch(){
 }
 function stop(){
  playing=false;revision++
+ setSource(false)
  release(queued);release(active);queued=active=null
  updateRift(true);clockRift()
  clearPads()

@@ -112,3 +112,20 @@ const dryOnly={...clocked,dry:100,returnLevel:0}
 assert.deepEqual(testRoute({...clocked,dry:100,amplifier:0}),testRoute(dryOnly))
 assert(testRoute({...clocked,wave:1,lfoAbs:1,a_amplifier:-100}).every(x=>x===0))
 console.log('Independent ABS, full-depth attenuation and dry isolation passed')
+
+for(const [lfoPhase,hitPhase] of [[90,270],[270,90],[0,360],[360,0]]){
+ const bank=new Bank(sr,{...clocked,wave:4,hitWave:0,hitDivision:1,lfoPhase,hitPhase})
+ bank.process(new Float32Array(sr/2),null,null,0)
+ const sine=degrees=>Math.sin(degrees*Math.PI/180)
+ assert(Math.abs(bank.lfoValue-sine(lfoPhase))<1e-6)
+ assert(Math.abs(bank.hit.value-sine(hitPhase))<.021)
+}
+for(const [name,patch] of Object.entries(patches)){
+ const settings={...base,...patch,hitOn:1,division:4,hitDivision:1}
+ const solo=new Float32Array(sr),blend=new Float32Array(sr)
+ new Bank(sr,settings).process(solo,null,null,0)
+ new Bank(sr,settings).process(blend,null,signal,0)
+ assert(solo.some(x=>Math.abs(x)>.001),name)
+ assert(blend.some((x,i)=>Math.abs(x-solo[i])>.001),name)
+}
+console.log('Independent phase offsets and Jam patch excitation with and without sends passed')
