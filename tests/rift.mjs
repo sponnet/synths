@@ -83,7 +83,7 @@ for(const {a,b,limit} of routes){
  }
 }
 testRoute({...clocked,...Object.fromEntries(routes.flatMap(({a,b,limit})=>[[a,limit],[b,limit]]))})
-console.log('All 20 bipolar modulation routes and independent tempo divisions passed')
+console.log('All 22 bipolar modulation routes and independent tempo divisions passed')
 
 const sources=new Set()
 for(let mode=6;mode<=15;mode++){
@@ -100,3 +100,15 @@ const sineBank=new Bank(sr,{...base,mode:5,wave:4,hitOn:1,hitWave:0,rate:1,hitRa
 sineBank.process(new Float32Array(sr/4),null,new Float32Array(sr/4).fill(.4))
 assert(sineBank.lfoValue>.99&&sineBank.hit.value>.99)
 console.log('All ten excitation sources match offline renders and both LFOs support sine')
+
+for(const lfoAbs of [0,1])for(const hitAbs of [0,1]){
+ const bank=new Bank(sr,{...clocked,wave:4,hitWave:0,hitDivision:1,lfoAbs,hitAbs})
+ bank.process(new Float32Array(18000),null,new Float32Array(18000).fill(.4))
+ assert(bank.lfoValue*(lfoAbs?1:-1)>.99)
+ assert(bank.hit.value*(hitAbs?1:-1)>.99)
+}
+assert(testRoute({...clocked,amplifier:0}).every(x=>x===0))
+const dryOnly={...clocked,dry:100,returnLevel:0}
+assert.deepEqual(testRoute({...clocked,dry:100,amplifier:0}),testRoute(dryOnly))
+assert(testRoute({...clocked,wave:1,lfoAbs:1,a_amplifier:-100}).every(x=>x===0))
+console.log('Independent ABS, full-depth attenuation and dry isolation passed')

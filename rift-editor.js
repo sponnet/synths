@@ -1,5 +1,5 @@
-import {ratios} from './rift-dsp.js?v=8'
-import {routes} from './rift-patches.js?v=7'
+import {ratios} from './rift-dsp.js?v=10'
+import {routes} from './rift-patches.js?v=10'
 
 export const waves={wave:['Triangle','Square','Random','Ramp','Sine'],hitWave:['Sine','Triangle','Saw','Square']}
 export const divisions=[['Hz',0],['8 bars',32],['4 bars',16],['2 bars',8],['1 bar',4],['1/2',2],['1/4 ·',1.5],['1/4',1],['1/8 ·',.75],['1/4 T',2/3],['1/8',.5],['1/8 T',1/3],['1/16',.25],['1/32',.125]]
@@ -9,7 +9,7 @@ export function createEditor(root,p,defaults,change,jam=false){
  const controls=new Map()
  $('lfoPanel').innerHTML=`<div class="oscillators">
   <section class="motion free">
-   <div class="row"><h2>LFO</h2><select id="wave" aria-label="LFO waveform"></select><select id="division" aria-label="LFO timing"></select><small id="freqA"></small></div>
+   <div class="row"><h2>LFO</h2><select id="wave" aria-label="LFO waveform"></select><select id="division" aria-label="LFO timing"></select><label class="absolute" title="Fold negative values above zero"><input type="checkbox" id="lfoAbs" aria-label="LFO ABS">ABS</label><small id="freqA"></small></div>
    <div class="trace">
     <canvas aria-label="LFO output history"></canvas>
     <div><output aria-label="LFO output" aria-live="off">0.00</output>
@@ -18,7 +18,7 @@ export function createEditor(root,p,defaults,change,jam=false){
    <div class="dials" id="osc"></div>
   </section>
   <section class="motion triggered">
-   <div class="row"><h2><i id="led"></i> Input LFO</h2><select id="hitWave" aria-label="Input LFO waveform"></select><select id="hitDivision" aria-label="Input LFO timing"></select><small id="freqB"></small>
+   <div class="row"><h2><i id="led"></i> Input LFO</h2><select id="hitWave" aria-label="Input LFO waveform"></select><select id="hitDivision" aria-label="Input LFO timing"></select><label class="absolute" title="Fold negative values above zero"><input type="checkbox" id="hitAbs" aria-label="Input LFO ABS">ABS</label><small id="freqB"></small>
     <button id="hitOn" aria-pressed="false">Enable</button><button id="hitLoop" aria-pressed="false">One shot</button></div>
    <div class="trace">
     <canvas aria-label="Input LFO output history"></canvas>
@@ -52,7 +52,7 @@ export function createEditor(root,p,defaults,change,jam=false){
   osc:[['rate','Speed',.03,100,'Hz',true],['sync','Env trig',0,1,['Repeat','LFO']]],
   mod:[['series','Series'],['balance','F1 → F2'],['link','Link',0,11,['Free','1:1','1:2','1:3','1:4','1:5','1:6','1:8','3:2','2:1','3:1','4:1']]],
   env:[['attack','Attack',1,2000,'ms',true],['decay','Decay',1,3000,'ms',true],['sustain','Sustain'],['release','Release',2,5000,'ms',true],['repeat','Repeat',0,16,v=>v?v+' Hz':'Off'],['sense','Input trig']],
-  amp:[['width','Gate',1,2000,'ms',true],['rise','Attack',1,1000,'ms',true],['fall','Release',1,3500,'ms',true],['gate','AR depth'],['am','AM']],
+  amp:[['width','Gate',1,2000,'ms',true],['rise','Attack',1,1000,'ms',true],['fall','Release',1,3500,'ms',true],['gate','AR depth'],['am','AM'],['amplifier','Amplifier',0,200]],
 
  }
  // Each ring isolates one modulation source against the base parameter.
@@ -77,7 +77,8 @@ export function createEditor(root,p,defaults,change,jam=false){
      const linked=key==='freq2'&&p.link
      center=linked?p.freq1*ratios[p.link]:p[key]
      depth=input?p[b]:p[a]+(linked?p.lfo1:0)
-     const start=position(-1),end=position(1)
+     const absolute=input?p.hitAbs:p.lfoAbs
+     const start=position(absolute?0:-1),end=position(1)
      range.setAttribute('d',arc(Math.min(start,end),Math.max(start,end)))
      group.classList.toggle('inactive',!depth||input&&(!p.hitOn||p.mode<4)||key==='feedback'&&p.mode===0)
      if(linked){
@@ -177,7 +178,12 @@ export function createEditor(root,p,defaults,change,jam=false){
  for(const key of ['hitOn','hitLoop']){
   $(key).onclick=()=>{p[key]=1-p[key];refresh();change()}
  }
+ for(const key of ['lfoAbs','hitAbs']){
+  $(key).onchange=()=>{p[key]=+$(key).checked;refresh();change()}
+ }
  function refresh(){
+  $('lfoAbs').checked=!!p.lfoAbs
+  $('hitAbs').checked=!!p.hitAbs
   $('wave').value=p.wave
   $('hitWave').value=p.hitWave
   for(const paint of sliders)paint()

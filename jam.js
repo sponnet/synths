@@ -1,5 +1,5 @@
-import {createEditor,waves,divisions} from './rift-editor.js?v=9'
-import {base,patches,inputLfo,routes} from './rift-patches.js?v=7'
+import {createEditor,waves,divisions} from './rift-editor.js?v=10'
+import {base,patches,inputLfo,routes} from './rift-patches.js?v=10'
 const $=id=>document.getElementById(id)
 const pairings=[
  ['Choir Collapse','Hollow climb'],
@@ -29,7 +29,7 @@ for(const id of ['division','hitDivision']){
  for(const [name,n] of divisions)$(id).add(new Option(n?name:id==='division'?'Free · Hz':'Input hits',n))
 }
 const panel=$('editor').attachShadow({mode:'open'})
-panel.innerHTML='<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="rift.css?v=9"><div id="lfoPanel"></div><div id="filterPanel"></div>'
+panel.innerHTML='<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="rift.css?v=10"><div id="lfoPanel"></div><div id="filterPanel"></div>'
 const defaults=key=>patches[$('patch').value][key]??base[key]
 const editor=createEditor(panel,params,defaults,()=>updateRift(),true)
 const menus=['wave','hitWave','division','hitDivision']
@@ -40,7 +40,7 @@ for(const id of menus)$(id).onchange=()=>{
 function choosePatch(reset){
  const keep={bpm:params.bpm}
  if(!reset){
-  for(const key of [...menus,...Object.keys(inputLfo),...routes.flatMap(r=>[r.a,r.b]),'feedback'])keep[key]=params[key]
+  for(const key of ['lfoAbs',...menus,...Object.keys(inputLfo),...routes.flatMap(r=>[r.a,r.b]),'feedback'])keep[key]=params[key]
  }else{
   Object.assign(keep,{hitOn:1,division:4,hitDivision:1,feedback:0})
   $('cut').value=0
@@ -113,7 +113,7 @@ async function connectRift(){
   for(const id of channels)$(id+'Send').disabled=true
  }
  try{
-  await ctx.audioWorklet.addModule('./jam-rift.js?v=9')
+  await ctx.audioWorklet.addModule('./jam-rift.js?v=10')
   rift=new AudioWorkletNode(ctx,'jam-rift',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
   rift.onprocessorerror=e=>{console.error(e.message,e.filename,e.lineno);unavailable()}
   rift.port.onmessage=displayMotion

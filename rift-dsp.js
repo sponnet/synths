@@ -30,6 +30,7 @@ class InputLfo {
  lock=0
  hits=0
  value=0
+ bipolar=0
  constructor(rate){
   this.dt=1/rate
   this.fastDecay=Math.exp(-1/(rate*.035))
@@ -59,7 +60,8 @@ class InputLfo {
     this.running=!!settings.hitLoop
    }
   }
-  this.value+=(wave-this.value)*this.slew
+  this.bipolar+=(wave-this.bipolar)*this.slew
+  this.value=settings.hitAbs?Math.abs(this.bipolar):this.bipolar
   return this.value
  }
 }
@@ -138,7 +140,7 @@ export class Bank {
   this.b=new Filter()
   this.p={...settings}
   this.target=settings
-  this.keys=Object.keys(settings).filter(k=>!['mode','link','wave','sync','hitOn','hitLoop','hitWave'].includes(k))
+  this.keys=Object.keys(settings).filter(k=>!['mode','link','wave','sync','hitOn','hitLoop','hitWave','lfoAbs','hitAbs'].includes(k))
   this.phase=this.clock=this.cycle=this.pos=this.env=this.vca=this.last=0
   this.rand=0x13c6ab
   this.clocked=this.bias=this.dc=this.prev=this.held=this.sample=this.follow=0
@@ -194,7 +196,8 @@ export class Bank {
     this.sample=this.random()
     if(sync)this.trigger()
    }
-   const lfo=wave===0?1-4*Math.abs(this.phase-.5):wave===1?(this.phase<.5?1:-1):wave===2?this.sample:wave===4?Math.sin(2*Math.PI*this.phase):2*this.phase-1
+   const bipolar=wave===0?1-4*Math.abs(this.phase-.5):wave===1?(this.phase<.5?1:-1):wave===2?this.sample:wave===4?Math.sin(2*Math.PI*this.phase):2*this.phase-1
+   const lfo=this.target.lfoAbs?Math.abs(bipolar):bipolar
    if(i===out.length-1)this.lfoValue=lfo
    this.cycle+=p.repeat*dt
    if(this.cycle>=1){
@@ -242,11 +245,12 @@ export class Bank {
     clamp(p.notch2+p.a_notch2*lfo+p.b_notch2*motion,0,100))
    const mix=a+(b-a)*p.balance*.01
    this.last=mode===3?b:mode===2?b*amp:mix*amp
+   const volume=clamp(p.amplifier+p.a_amplifier*lfo+p.b_amplifier*motion,0,200)*.01
    const wet=mix*amp*(1+(x-1)*p.am*.01)
    this.dc=wet-this.prev+dcPole*this.dc
    this.prev=wet
    // Keep the dry path linear and independent of drive, modulation and VCA.
-   const sum=(raw*p.dry+this.dc*p.returnLevel*1.23)*.01*gain
+   const sum=(raw*p.dry+this.dc*volume*p.returnLevel*1.23)*.01*gain
    out[i]=external ? (Math.abs(sum)>.7?Math.sign(sum)*(.7+.12*clip((Math.abs(sum)-.7)/.12)):sum) : .82*clip(sum/.82)
   }
  }
