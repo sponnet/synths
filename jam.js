@@ -109,7 +109,76 @@ function updateRift(reset=false){
  const level=sourceOn?params.level:params.level+6
  rift?.port.postMessage({params:{...params,level,freq1:params.freq1*scale,freq2:params.freq2*scale},reset})
 }
+let masterFx,fxFailed=false,inputRms=0
+const effects={}
+for(const id of ['driveClock','echoClock']){
+ const menu=$(id)
+ for(const [label,beats] of divisions){
+  if(id==='echoClock'&&beats>4)continue
+  menu.add(new Option(beats?label:'Free',beats))
+ }
+ menu.value=id==='driveClock'?1:.75
+}
+const fxControls=document.querySelectorAll('.master input,.master select')
+function setEffects(){
+ for(const control of fxControls)effects[control.id]=+control.value
+ masterFx?.port.postMessage({fx:effects})
+ paintEffects()
+}
+function paintEffects(){
+ const bpm=active?.bpm??choice?.bpm??155
+ $('fxTempo').textContent=fxFailed?'Effects unavailable · bypass':bpm+' BPM'
+ for(const control of fxControls){
+  const key=control.id
+  if(control.tagName!=='INPUT')continue
+  let value=effects[key]
+  const unit={drive:' dB',drivePhase:'°',driveRate:' Hz',echoTime:' ms'}[key]??'%'
+  const synced=key==='driveRate'?effects.driveClock:key==='echoTime'?effects.echoClock:0
+  control.disabled=!!synced||fxFailed
+  if(synced)value=key==='driveRate'?(bpm/(60*synced)).toFixed(2):Math.round(60000*synced/bpm)
+  control.nextElementSibling.textContent=value+unit
+ }
+}
+for(const control of fxControls)control.oninput=setEffects
+setEffects()
+async function connectMaster(compressor){
+ function bypass(){
+  if(fxFailed)return
+  fxFailed=true
+  master.disconnect()
+  master.connect(compressor)
+  masterFx?.disconnect()
+  masterFx=null
+  for(const control of fxControls)control.disabled=true
+  paintEffects()
+ }
+ try{
+  await ctx.audioWorklet.addModule('./jam-master.js?v=13')
+  masterFx=new AudioWorkletNode(ctx,'jam-master',{channelCount:2,channelCountMode:'explicit',outputChannelCount:[2]})
+  masterFx.onprocessorerror=bypass
+  setEffects();clockRift()
+  master.disconnect()
+  master.connect(masterFx).connect(compressor)
+ }catch(error){bypass();console.error(error)}
+}
+// Use the audio clock for consistent meter response at different frame rates.
+const meters=new Map()
+function meter(id,rms){
+ const bar=$(id)
+ const now=ctx.currentTime
+ const state=meters.get(id)??{level:0,time:now}
+ const elapsed=now-state.time
+ const response=rms>state.level ? .065 : .18
+ state.level+=(rms-state.level)*(1-Math.exp(-elapsed/response))
+ state.time=now
+ meters.set(id,state)
+ const db=20*Math.log10(Math.max(1e-6,state.level))
+ bar.value=Math.max(-60,Math.min(0,db))
+ const text=db<=-60?'−∞ dBFS':db.toFixed(1)+' dBFS'
+ if($(id+'Db').textContent!==text)$(id+'Db').textContent=text
+}
 function displayMotion({data}){
+ if('inputRms' in data){inputRms=data.inputRms;return}
  if(!$('fullRift').open)return
  const {points,step}=data
  for(const trace of editor.traces)trace.push(points,step)
@@ -121,12 +190,14 @@ $('fullRift').ontoggle=()=>{
  for(const trace of editor.traces)trace.clear()
 }
 function clockRift(){
- if(failed)return
+ paintEffects()
  const timing=group=>group&&({start:group.start,bar:group.bar})
  const bpm=active?.bpm??choice.bpm
  params.bpm=bpm;editor.refresh()
- $('clock').textContent='Master · '+bpm+' BPM'
- rift?.port.postMessage({clock:timing(active)??{start:0,bar:240/bpm},next:timing(queued)})
+ if(!failed)$('clock').textContent='Master · '+bpm+' BPM'
+ const timingMessage={clock:timing(active)??{start:0,bar:240/bpm},next:timing(queued)}
+ rift?.port.postMessage(timingMessage)
+ masterFx?.port.postMessage(timingMessage)
 }
 async function connectRift(){
  function unavailable(){
@@ -139,7 +210,7 @@ async function connectRift(){
   for(const id of channels)$(id+'Send').disabled=true
  }
  try{
-  await ctx.audioWorklet.addModule('./jam-rift.js?v=11')
+  await ctx.audioWorklet.addModule('./jam-rift.js?v=13')
   rift=new AudioWorkletNode(ctx,'jam-rift',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
   rift.onprocessorerror=e=>{console.error(e.message,e.filename,e.lineno);unavailable()}
   rift.port.onmessage=displayMotion
@@ -163,9 +234,11 @@ updateRift()
 function audio(){
  if(!ctx){
   ctx=new AudioContext()
-  master=ctx.createDynamicsCompressor()
-  master.threshold.value=-6;master.ratio.value=12;master.attack.value=.003
-  master.connect(ctx.destination)
+  master=ctx.createGain()
+  const compressor=ctx.createDynamicsCompressor()
+  compressor.threshold.value=-6;compressor.ratio.value=12;compressor.attack.value=.003
+  master.connect(compressor).connect(ctx.destination)
+  connectMaster(compressor)
   for(const id of channels){
    const gain=ctx.createGain(),scope=ctx.createAnalyser()
    scope.fftSize=1024
@@ -191,7 +264,8 @@ function levels(){
   buses[i]?.dry.gain.setTargetAtTime(solo?0:level/100,ctx.currentTime,.009)
   $(id+'Amount').textContent=amount+'%'
   buses[i]?.send.gain.setTargetAtTime(amount/100,ctx.currentTime,.009)
-  $(id+'Value').textContent=level+'%'
+  $(id+'Value').textContent=muted?'Muted':solo?'Solo cut':level+'%'
+  $(id+'Level').parentElement.classList.toggle('blocked',muted||solo)
   $(id+'Mute').textContent=muted?'Unmute':'Mute'
   buses[i]?.gain.gain.setTargetAtTime(muted?0:1,ctx.currentTime,.009)
  })
@@ -202,7 +276,10 @@ function levels(){
 }
 for(const id of channels){
  $(id+'Send').oninput=levels
- $(id+'Level').oninput=levels
+ $(id+'Level').oninput=()=>{
+  if(+$(id+'Level').value>0)$('soloRift').setAttribute('aria-pressed','false')
+  levels()
+ }
  $(id+'Mute').onclick=e=>{
   const b=e.currentTarget
   b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')
@@ -329,6 +406,7 @@ function stop(){
  release(queued);release(active);queued=active=null
  updateRift(true);clockRift()
  clearPads()
+ masterFx?.port.postMessage({clear:true})
  $('play').textContent='▶ Play';$('status').textContent='Ready'
 }
 function toggle(){
@@ -378,6 +456,12 @@ function frame(){
  for(const [i,id] of ['s','f','r'].entries()){
   const canvas=$(id+'Scope'),pen=canvas.getContext('2d'),bus=i===2?(scope&&{scope,data:scopeData}):buses[i]
   bus?.scope.getFloatTimeDomainData(bus.data)
+  if(i===2&&bus){
+   let energy=0
+   for(const sample of bus.data)energy+=sample*sample
+   meter('riftIn',inputRms)
+   meter('riftOut',Math.sqrt(energy/bus.data.length))
+  }
   pen.clearRect(0,0,1000,128);pen.beginPath()
   pen.strokeStyle=['#87e8c7','#ff7848','#c2a2ff'][i];pen.lineWidth=2
   for(let x=0;x<1000;x++)pen.lineTo(x,64-(bus?.data[x]??0)*93)

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jam — Studio</title>
 <link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="jam.css?v=12">
+<link rel="stylesheet" href="jam.css?v=13">
 <body>
 <header><a class="logo" href="index.html">◩ &nbsp; STUDIO</a><nav><a href="strata.html">STRATA ↗</a><a href="fault.html">FAULT ↗</a><a href="rift.html">RIFT ↗</a></nav></header>
 <main>
@@ -51,6 +51,10 @@
 <label>Clock<select id="hitDivision"></select></label>
 <label>Depth<input id="depthB" type="range" min="-500" max="500" step="5" value="50"><output id="depthBValue"></output></label></div>
 </div>
+<div class="meters">
+<div><label for="riftIn">RIFT IN</label><meter id="riftIn" min="-60" max="0" value="-60"></meter><output id="riftInDb">−∞ dBFS</output></div>
+<div><label for="riftOut">TO MASTER</label><meter id="riftOut" min="-60" max="0" value="-60"></meter><output id="riftOutDb">−∞ dBFS</output></div>
+</div>
 <canvas id="rScope" width="1000" height="128" aria-label="RIFT wet return"></canvas>
 <small><output id="routing"></output> · Dry level and RIFT send are independent. Mute stops both. Solo RIFT plays only the return.</small>
 <details id="fullRift">
@@ -59,9 +63,28 @@
 <div id="editor"></div>
 </details>
 </section>
+<section class="deck master">
+<div class="row"><strong>MASTER</strong><small>STEREO · DISTORTION → DELAY → COMPRESSOR</small><output id="fxTempo"></output></div>
+<div class="rack">
+<div><h2>Distortion</h2>
+<label>Drive<input id="drive" type="range" max="30" value="9"><output></output></label>
+<label>Mix<input id="driveMix" type="range" value="0"><output></output></label>
+<label>Pulse depth<input id="driveDepth" type="range" value="60"><output></output></label></div>
+<div><h2>Drive modulation</h2>
+<label>Clock<select id="driveClock"></select></label>
+<label>Rate<input id="driveRate" type="range" min=".1" max="20" step=".1" value="2"><output></output></label>
+<label>Phase<input id="drivePhase" type="range" max="360" value="0"><output></output></label></div>
+<div><h2>Delay</h2>
+<label>Clock<select id="echoClock"></select></label>
+<label>Time<input id="echoTime" type="range" min="10" max="4000" value="350"><output></output></label>
+<label>Feedback<input id="echoFeedback" type="range" max="85" value="32"><output></output></label>
+<label>Mix<input id="echoMix" type="range" value="0"><output></output></label></div>
+</div>
+<small>Raise each Mix to hear the effect. Pulse depth varies drive on the beat. Choose Free for Hz or milliseconds.</small>
+</section>
 <p class="note">Play pads over the loop. Changes to the pairing, tempo or instruments start on the next bar once ready. Space toggles playback. Escape stops all sounds.</p>
 </main>
 <footer><a class="repo" href="https://github.com/sponnet/synths">GitHub ↗</a></footer>
 <script src="expansion.js"></script><script src="twist.js"></script><script src="engine.js"></script>
-<script src="drums.js"></script><script src="mixer.js"></script><script type="module" src="jam.js?v=12"></script>
+<script src="drums.js"></script><script src="mixer.js"></script><script type="module" src="jam.js?v=13"></script>
 </body></html>

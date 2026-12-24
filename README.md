@@ -34,11 +34,17 @@ The two level sliders and mute buttons work immediately. Play the pads over the 
 
 ### RIFT shared return
 
-Raise **RIFT send** on STRATA or FAULT to send its loop and pads through the same filterbank. Both sends start at zero. **Dry level** only controls the direct path, so you can turn it down to zero and keep feeding RIFT. **Mute** cuts both paths. **Solo RIFT** silences both dry channels while keeping the sends active. To isolate processed STRATA, turn off Patch source, set the FAULT send to zero, raise the STRATA send and Return, then enable Solo RIFT. The dry channels stay stereo. **Return** blends the mono filtered signal back in before master compression. **Cutoff** shifts both filters in semitones.
+Raise **RIFT send** on STRATA or FAULT to send its loop and pads through the same filterbank. Both sends start at zero. **Dry level** only controls the direct path, so you can turn it down to zero and keep feeding RIFT. **Mute** cuts both paths. **Solo RIFT** silences both dry channels while keeping the sends active. Moving either dry fader to a positive level exits Solo. A muted channel still needs to be unmuted. To isolate processed STRATA, turn off Patch source, set the FAULT send to zero, raise the STRATA send and Return, then enable Solo RIFT. The dry channels stay stereo. **Return** blends the mono filtered signal back in before master compression. **Cutoff** shifts both filters in semitones.
 
 Choose a note length for each LFO to lock its phase to the playing loop. The clock switches on the same downbeat as a queued pairing or tempo change. **Free · Hz** uses the adjustable rate for LFO A. **Input hits** restarts the Input LFO on attacks in the combined send. Signed depth sets the sweep in octaves. LFO A primarily moves filter 1 and the Input LFO primarily moves filter 2, each moving the other filter by half as much in the opposite direction. Linked patches also carry filter 1’s motion into filter 2.
 
 Expand **Full RIFT editor** to access the standalone filter dials, routing, envelopes, live modulation graphs and all 22 matrix sliders. Closing it leaves the sound and settings intact. The compact depth controls adjust both filters together. Use the matrix for independent depths. **Cutoff** transposes both filters relative to the editor settings. **Reset patch** restores patch modulation and clears the transposition. Turn on **Patch source** to feed the selected patch’s noise or feedback into the filters alongside the sends. It starts immediately, even with Jam stopped. Try Dry ice with both sends at zero. Use **Return** for volume. **Trigger** restarts one-shot patches such as Impact. Switch off Patch source to return to sends alone, or press Escape to stop everything. Set the Input LFO clock to **Input hits** to edit threshold, gap and retrigger behavior.
+
+**RIFT IN** shows the summed sends and patch excitation before filtering. **TO MASTER** shows the filtered return after its level control and before master effects. Both meters show smoothed RMS in dBFS. Feedback can sustain a return after the input subsides.
+
+### Jam master bus
+
+Dry channels and RIFT share a stereo master with distortion, delay and compression in that order. Both effect mixes start at zero. Raise **Mix** to hear each one. The distortion clock sets the cycle length of a pulse that varies **Drive**. **Pulse depth** sets how far drive dips and **Phase** shifts the peak. The delay clock sets the spacing between echoes, with **Feedback** controlling repeats. Both follow Jam’s playing tempo, including queued tempo changes. Select **Free** to adjust drive rate in Hz or delay time in milliseconds. Stop clears the delay buffer.
 
 ## STRATA
 

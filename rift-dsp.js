@@ -162,6 +162,7 @@ export class Bank {
   const {mode,link,wave,sync}=this.target
   const speed=1-Math.exp(-out.length/(sr*.012))
   for(const key of this.keys)p[key]+=(this.target[key]-p[key])*speed
+  let inputEnergy=0
   const jam=beat!==undefined
   const external=mode>=4||jam
   const offset=this.target.lfoPhase/360%1
@@ -237,6 +238,7 @@ export class Bank {
    const feed=(tap-this.bias)*feedback*.021
    // Jam can sum its two sends with the patch exciter before the filters.
    const excitation=mode>=4?0:mode<=1?hiss:seed
+   if(jam)inputEnergy+=(src+excitation)**2
    const raw=src+excitation+(mode===0?0:feed)
    const drive=10**(clamp(p.drive+p.a_drive*lfo+p.b_drive*motion,-12,32)/20)
    // External feedback returns only to the filter path, never to the dry bus.
@@ -260,5 +262,6 @@ export class Bank {
    const sum=((external?src:raw)*p.dry+this.dc*volume*p.returnLevel*1.23)*.01*gain
    out[i]=external ? (Math.abs(sum)>.7?Math.sign(sum)*(.7+.12*clip((Math.abs(sum)-.7)/.12)):sum) : .82*clip(sum/.82)
   }
+  this.inputEnergy=inputEnergy
  }
 }

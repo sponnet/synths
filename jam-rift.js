@@ -1,9 +1,10 @@
-import {Bank} from './rift-dsp.js?v=11'
+import {Bank} from './rift-dsp.js?v=13'
 
 // The audio thread owns the switch so a throttled UI cannot delay a downbeat.
 class JamRift extends AudioWorkletProcessor {
  constructor(){
   super()
+  this.energy=this.samples=0
   this.points=new Float32Array(96)
   this.used=0
   this.port.onmessage=({data})=>{
@@ -28,6 +29,8 @@ class JamRift extends AudioWorkletProcessor {
   const beat=Math.max(0,frame/sampleRate-start)*4/bar
   this.params.bpm=240/bar
   this.bank.process(out,null,input,beat)
+  this.energy+=this.bank.inputEnergy
+  this.samples+=out.length
  }
  process(inputs,outputs){
   if(!this.bank||!this.clock)return true
@@ -41,6 +44,10 @@ class JamRift extends AudioWorkletProcessor {
    this.clock=this.next
    this.next=null
    this.render(out.subarray(n),input?.subarray(n),currentFrame+n)
+  }
+  if(this.samples>=sampleRate/30){
+   this.port.postMessage({inputRms:Math.sqrt(this.energy/this.samples)})
+   this.energy=this.samples=0
   }
   if(this.monitor){
    const hit=this.bank.hit.hits>before
