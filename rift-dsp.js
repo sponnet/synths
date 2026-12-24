@@ -155,7 +155,7 @@ export class Bank {
   this.rand=x
   return x/2147483648
  }
- process(out,file,input){
+ process(out,file,input,beat){
   const p=this.p,sr=this.rate,dt=1/sr
   const {mode,link,wave,sync}=this.target
   const speed=1-Math.exp(-out.length/(sr*.012))
@@ -163,10 +163,17 @@ export class Bank {
   const external=mode>=4
   const fade=mode>=14?Math.exp(-1000*dt/p.tail):0
   const enabled=external&&this.target.hitOn
-  const threshold=10**(p.hitThreshold/20)
+  const {bpm,division,hitDivision}=this.target
+  // Jam supplies the transport beat at the first sample of this block.
+  const locked=beat!==undefined&&hitDivision&&enabled
+  if(beat!==undefined&&division)this.phase=(beat/division)%1
+  if(locked){
+   this.hit.phase=(beat/hitDivision)%1
+   this.hit.running=true
+  }
+  const threshold=locked?Infinity:10**(p.hitThreshold/20)
   if(!enabled&&this.hitActive)this.hit=new InputLfo(sr)
   this.hitActive=enabled
-  const {bpm,division,hitDivision}=this.target
   const hz=division?bpm/(60*division):p.rate
   const hitHz=hitDivision?bpm/(60*hitDivision):p.hitRate
   const gain=10**(p.level/20)

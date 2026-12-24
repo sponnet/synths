@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import {base} from '../rift-patches.js'
+
+globalThis.sampleRate=48000
+globalThis.currentFrame=0
+globalThis.AudioWorkletProcessor=class {port={}}
+let Processor
+globalThis.registerProcessor=(_,processor)=>{Processor=processor}
+await import('../jam-rift.js')
+const fx=new Processor()
+const send=data=>fx.port.onmessage({data})
+const params={...base,mode:5,feedback:0,hitOn:1,wave:4,division:4,hitDivision:.5}
+const input=new Float32Array(128).fill(.25),out=new Float32Array(128)
+function block(frame){
+ globalThis.currentFrame=frame
+ fx.process([[input]],[[out]])
+ assert(out.every(Number.isFinite))
+}
+function phases(beats){
+ assert(Math.abs(fx.bank.phase-beats/4%1)<1e-8)
+ assert(Math.abs(fx.bank.hit.phase-beats/.5%1)<1e-8)
+ assert.equal(fx.bank.hit.hits,0)
+}
+send({params,clock:{start:0,bar:2},next:{start:1,bar:1.5}})
+block(12000)
+phases(12128/24000)
+assert(out.some(x=>Math.abs(x)>.001))
+// Split the block exactly at the new downbeat.
+block(48000-53)
+phases(75/18000)
+block(48000+18000*32)
+phases(32+128/18000)
+send({params:{...params,hitDivision:0}})
+block(48000+18000*32+128)
+assert.equal(fx.bank.hit.hits,1)
+console.log('Jam RIFT clock, mid-block tempo switch and input retrigger passed')

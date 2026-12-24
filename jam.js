@@ -1,3 +1,4 @@
+import {base,patches} from './rift-patches.js?v=7'
 const $=id=>document.getElementById(id)
 const pairings=[
  ['Choir Collapse','Hollow climb'],
@@ -15,6 +16,65 @@ for(const [id,items] of [['scene',titles],['pattern',phrases.map(p=>p[0])],['kit
 const channels=['s','f']
 let ctx,master,choice,state,samples,live,active,queued,playing=false,revision=0
 const buses=[]
+let rift,wet,scope,scopeData,failed=false
+for(const name of Object.keys(patches))$('patch').add(new Option(name,name))
+$('patch').value='Dry ice'
+for(const [id,names] of [['wave',['Triangle','Square','Sample & hold','Saw','Sine']],['hitWave',['Sine','Triangle','Saw','Square']]]){
+ names.forEach((name,i)=>$(id).add(new Option(name,i)))
+}
+$('wave').value=4
+for(const id of ['division','hitDivision']){
+ const main=id==='division'
+ for(const [name,n] of [[main?'Free · patch rate':'Input hits',0],['8 bars',32],['4 bars',16],['2 bars',8],['1 bar',4],['1/2',2],['1/4',1],['1/8',.5],['1/8 triplet',1/3],['1/16',.25],['1/32',.125]]){
+  $(id).add(new Option(name,n))
+ }
+ $(id).value=main?4:1
+}
+function updateRift(reset=false){
+ const params={...base,...patches[$('patch').value],mode:5,dry:0,send:100,returnLevel:100,feedback:0,hitOn:1,hitLoop:0}
+ for(const key of ['wave','hitWave','division','hitDivision'])params[key]=+$(key).value
+ const shift=+$('cut').value
+ params.freq1*=2**(shift/12)
+ params.freq2*=2**(shift/12)
+ params.lfo1=+$('depthA').value/100
+ params.lfo2=-params.lfo1*.5
+ params.hitTwo=+$('depthB').value/100
+ params.hitOne=-params.hitTwo*.5
+ $('cutValue').textContent=shift+' st'
+ $('depthAValue').textContent=params.lfo1.toFixed(2)+' oct'
+ $('depthBValue').textContent=params.hitTwo.toFixed(2)+' oct'
+ rift?.port.postMessage({params,reset})
+}
+function clockRift(){
+ if(failed)return
+ const timing=group=>group&&({start:group.start,bar:group.bar})
+ const bpm=active?.bpm??choice.bpm
+ $('clock').textContent='Master · '+bpm+' BPM'
+ rift?.port.postMessage({clock:timing(active)??{start:0,bar:240/bpm},next:timing(queued)})
+}
+async function connectRift(){
+ function unavailable(){
+  failed=true
+  $('clock').textContent='RIFT unavailable · dry mix only'
+  for(const id of channels)$(id+'Send').disabled=true
+ }
+ try{
+  await ctx.audioWorklet.addModule('./jam-rift.js')
+  rift=new AudioWorkletNode(ctx,'jam-rift',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]})
+  rift.onprocessorerror=e=>{console.error(e.message,e.filename,e.lineno);unavailable()}
+  wet=ctx.createGain()
+  wet.gain.value=0
+  scope=ctx.createAnalyser()
+  scope.fftSize=1024
+  scopeData=new Float32Array(scope.fftSize)
+  for(const bus of buses)bus.send.connect(rift)
+  rift.connect(wet).connect(scope).connect(master)
+  updateRift(true);clockRift();levels()
+ }catch(error){unavailable();console.error(error)}
+}
+for(const id of ['patch','wave','hitWave','division','hitDivision','cut','depthA','depthB'])$(id).oninput=()=>updateRift()
+$('wet').oninput=levels
+updateRift()
 function audio(){
  if(!ctx){
   ctx=new AudioContext()
@@ -25,21 +85,32 @@ function audio(){
    const gain=ctx.createGain(),scope=ctx.createAnalyser()
    scope.fftSize=1024
    gain.connect(scope).connect(master)
-   buses.push({gain,scope,data:new Float32Array(scope.fftSize)})
+   const send=ctx.createGain()
+   send.gain.value=0
+   gain.connect(send)
+   buses.push({gain,send,scope,data:new Float32Array(scope.fftSize)})
   }
-  levels()
+  levels();connectRift()
  }
  if(ctx.state!=='running')ctx.resume()
 }
 function levels(){
+ let sending=false
  channels.forEach((id,i)=>{
   const muted=$(id+'Mute').getAttribute('aria-pressed')==='true',level=+$(id+'Level').value
+  const amount=+$(id+'Send').value
+  if(!muted&&level&&amount)sending=true
+  $(id+'Amount').textContent=amount+'%'
+  buses[i]?.send.gain.setTargetAtTime(amount/100,ctx.currentTime,.009)
   $(id+'Value').textContent=level+'%'
   $(id+'Mute').textContent=muted?'Unmute':'Mute'
   buses[i]?.gain.gain.setTargetAtTime(muted?0:level/100,ctx.currentTime,.009)
  })
+ $('wetValue').textContent=$('wet').value+'%'
+ wet?.gain.setTargetAtTime(sending?+$('wet').value/100:0,ctx.currentTime,.009)
 }
 for(const id of channels){
+ $(id+'Send').oninput=levels
  $(id+'Level').oninput=levels
  $(id+'Mute').onclick=e=>{
   const b=e.currentTarget
@@ -113,14 +184,15 @@ function release(group){
 }
 function advance(){
  if(queued&&ctx.currentTime>=queued.start){
-  release(active);active=queued;queued=null
+  release(active);active=queued;queued=null;clockRift()
   $('status').textContent='Playing · '+active.bpm+' BPM'
  }
 }
 function cancelQueue(){
  advance()
  if(!queued)return
- release(queued);queued=null
+ release(queued);queued=null;clockRift()
+ if(!active)return
  for(const {gain} of active.nodes){
   gain.gain.cancelScheduledValues(ctx.currentTime)
   gain.gain.setTargetAtTime(1,ctx.currentTime,.003)
@@ -152,6 +224,7 @@ async function launch(){
    gain.gain.linearRampToValueAtTime(0,start)
   }
   queued={nodes,start,bar:loops[0].duration/8,bpm:choice.bpm}
+  clockRift()
   $('status').textContent=active?'Queued · next bar':'Starting…'
  }catch(error){
   if(token!==revision)return
@@ -162,6 +235,7 @@ async function launch(){
 function stop(){
  playing=false;revision++
  release(queued);release(active);queued=active=null
+ updateRift(true);clockRift()
  clearPads()
  $('play').textContent='▶ Play';$('status').textContent='Ready'
 }
@@ -172,6 +246,7 @@ function toggle(){
 function select(config){
  clearPads()
  choice={...config}
+ if(!playing)clockRift()
  for(const id of ['scene','kit','pattern'])$(id).value=choice[id]
  $('tempo').value=choice.bpm
  state=preset(choice.scene);state.bpm=choice.bpm;state.freeze=true
@@ -207,14 +282,14 @@ function frame(){
   $('position').textContent='0'+(1+Math.floor(Math.max(0,step)/16))+' / 08'
   previous=step
  }
- channels.forEach((id,i)=>{
-  const canvas=$(id+'Scope'),pen=canvas.getContext('2d'),bus=buses[i]
+ for(const [i,id] of ['s','f','r'].entries()){
+  const canvas=$(id+'Scope'),pen=canvas.getContext('2d'),bus=i===2?(scope&&{scope,data:scopeData}):buses[i]
   bus?.scope.getFloatTimeDomainData(bus.data)
   pen.clearRect(0,0,1000,128);pen.beginPath()
-  pen.strokeStyle=i?'#ff7848':'#87e8c7';pen.lineWidth=2
+  pen.strokeStyle=['#87e8c7','#ff7848','#c2a2ff'][i];pen.lineWidth=2
   for(let x=0;x<1000;x++)pen.lineTo(x,64-(bus?.data[x]??0)*93)
   pen.stroke()
- })
+ }
  requestAnimationFrame(frame)
 }
 levels();select(pairings[0]);frame()
